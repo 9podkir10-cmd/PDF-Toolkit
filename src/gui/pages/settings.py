@@ -1,33 +1,17 @@
-
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QButtonGroup,
-    QCheckBox,
-    QComboBox,
-    QDialog,
-    QDialogButtonBox,
-    QFileDialog,
-    QFormLayout,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QMessageBox,
-    QPushButton,
-    QSizePolicy,
-    QSpinBox,
-    QVBoxLayout,
-    QWidget,
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
+    QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, 
+    QListWidget, QMessageBox, QPushButton, QSizePolicy, QSpinBox, 
+    QVBoxLayout, QWidget
 )
 
 from backend.config import get_config_service
-from backend.config.models import ScanProfile, Template
-from backend.config.utils import id_to_lang_string, lang_to_id
 from backend.constants import SCAN_DPI
-from gui.signals import app_signals
-
 
 class SettingsPage(QWidget):
+    templates_changed = Signal() 
+    
     def __init__(self):
         super().__init__()
         self.config_service = get_config_service()
@@ -95,7 +79,7 @@ class SettingsPage(QWidget):
 
         # ---- Rename templates ----
         main_layout.addSpacing(20)
-        main_layout.addWidget(QLabel("Шаблоны переименования:"))
+        main_layout.addWidget(QLabel("Rename templates:"))
         templates_layout = QVBoxLayout()
         templates_layout.setSpacing(10)
 
@@ -119,7 +103,7 @@ class SettingsPage(QWidget):
 
         # ---- Scan profiles ----
         main_layout.addSpacing(20)
-        main_layout.addWidget(QLabel("Профили сканирования:"))
+        main_layout.addWidget(QLabel("Scan profiles:"))
 
         profiles_layout = QVBoxLayout()
         profiles_layout.setSpacing(10)
@@ -152,7 +136,7 @@ class SettingsPage(QWidget):
         self.ocr_storage_checkbox.setChecked(storage_enabled)
         self.ocr_storage_checkbox.blockSignals(False)
 
-        target_id = lang_to_id(saved_lang)
+        target_id = self.config_service.lang_to_id(saved_lang)
         btn = self.button_group.button(target_id)
         if btn:
             btn.setChecked(True)
@@ -179,24 +163,22 @@ class SettingsPage(QWidget):
             self.templates_list.addItem(display)
 
     def _add_template(self):
-        result = self._show_template_dialog("Добавить шаблон")
+        result = self._show_template_dialog("Add Template")
         if result is not None:
-            templates = self.config_service.get_templates()
-            new_template = Template(**result)
-            templates.append(new_template)
-            if self.config_service.save_templates(templates):
-                self._load_templates_list()
-                app_signals.templates_changed.emit()
-            else:
-                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить шаблон.")
+            try:
+                if self.config_service.add_template(**result):
+                    self._load_templates_list()
+                    self.templates_changed.emit()
+            except Exception as e:
+                QMessageBox.critical(self, "Ошибка", str(e))
 
     def _edit_template(self):
         current_row = self.templates_list.currentRow()
         if current_row < 0:
             QMessageBox.warning(self, "Предупреждение", "Выберите шаблон для редактирования.")
             return
-        templates = self.config_service.get_templates()
-        old = templates[current_row]
+        
+        old = self.config_service.get_templates()[current_row]
         result = self._show_template_dialog(
             "Редактировать шаблон",
             initial_name=old.name,
@@ -204,12 +186,12 @@ class SettingsPage(QWidget):
             initial_structure=old.structure
         )
         if result is not None:
-            templates[current_row] = Template(**result)
-            if self.config_service.save_templates(templates):
-                self._load_templates_list()
-                app_signals.templates_changed.emit()
-            else:
-                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить изменения.")
+            try:
+                if self.config_service.update_template(current_row, **result):
+                    self._load_templates_list()
+                    self.templates_changed.emit()
+            except Exception as e:
+                QMessageBox.critical(self, "Ошибка", str(e))
 
     def _delete_template(self):
         current_row = self.templates_list.currentRow()
@@ -221,15 +203,9 @@ class SettingsPage(QWidget):
             QMessageBox.Yes | QMessageBox.No
         )
         if reply == QMessageBox.Yes:
-            templates = self.config_service.get_templates()
-            del templates[current_row]
-            if self.config_service.save_templates(templates):
+            if self.config_service.delete_template(current_row):
                 self._load_templates_list()
-                app_signals.templates_changed.emit()
-                # Если удалён выбранный индекс, сбросить выбор
-                selected = self.config_service.get_selected_template_index()
-                if selected == current_row or selected >= len(templates):
-                    self.config_service.set_selected_template_index(-1)
+                self.templates_changed.emit()
             else:
                 QMessageBox.critical(self, "Ошибка", "Не удалось удалить шаблон.")
 
@@ -293,36 +269,30 @@ class SettingsPage(QWidget):
     def _add_profile(self):
         profile_data = self._show_profile_dialog("Добавить профиль", None)
         if profile_data is not None:
-            profiles = self.config_service.get_scan_profiles()
-            if any(p.name == profile_data["name"] for p in profiles):
-                QMessageBox.warning(self, "Ошибка", "Профиль с таким именем уже существует.")
-                return
-            new_profile = ScanProfile(**profile_data)
-            profiles.append(new_profile)
-            if self.config_service.save_scan_profiles(profiles):
-                self._load_profiles_list()
-            else:
-                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить профиль.")
+            try:
+                if self.config_service.add_scan_profile(profile_data):
+                    self._load_profiles_list()
+            except ValueError as e:
+                QMessageBox.warning(self, "Ошибка", str(e))
+            except Exception as e:
+                QMessageBox.critical(self, "Ошибка", str(e))
 
     def _edit_profile(self):
         current_row = self.profiles_list.currentRow()
         if current_row < 0:
             QMessageBox.warning(self, "Предупреждение", "Выберите профиль для редактирования.")
             return
-        profiles = self.config_service.get_scan_profiles()
-        old_profile = profiles[current_row]
+        
+        old_profile = self.config_service.get_scan_profiles()[current_row]
         new_profile_data = self._show_profile_dialog("Редактировать профиль", initial_profile=old_profile.model_dump())
         if new_profile_data is not None:
-            new_profile = ScanProfile(**new_profile_data)
-            if new_profile.name != old_profile.name:
-                if any(p.name == new_profile.name for p in profiles if p != old_profile):
-                    QMessageBox.warning(self, "Ошибка", "Профиль с таким именем уже существует.")
-                    return
-            profiles[current_row] = new_profile
-            if self.config_service.save_scan_profiles(profiles):
-                self._load_profiles_list()
-            else:
-                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить изменения.")
+            try:
+                if self.config_service.update_scan_profile(current_row, new_profile_data):
+                    self._load_profiles_list()
+            except ValueError as e:
+                QMessageBox.warning(self, "Ошибка", str(e))
+            except Exception as e:
+                QMessageBox.critical(self, "Ошибка", str(e))
 
     def _delete_profile(self):
         current_row = self.profiles_list.currentRow()
@@ -334,9 +304,7 @@ class SettingsPage(QWidget):
             QMessageBox.Yes | QMessageBox.No
         )
         if reply == QMessageBox.Yes:
-            profiles = self.config_service.get_scan_profiles()
-            del profiles[current_row]
-            if self.config_service.save_scan_profiles(profiles):
+            if self.config_service.delete_scan_profile(current_row):
                 self._load_profiles_list()
             else:
                 QMessageBox.critical(self, "Ошибка", "Не удалось удалить профиль.")
@@ -436,7 +404,7 @@ class SettingsPage(QWidget):
 
         if lang_id == -1:
             lang_id = 0
-        lang_str = id_to_lang_string(lang_id)
+        lang_str = self.config_service.id_to_lang_string(lang_id)
 
         success = self.config_service.update_main_settings(ocr_path, lang_str, ocr_storage_enabled)
         if not success:

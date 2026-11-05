@@ -1,28 +1,13 @@
 import os
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QFileDialog,
-    QHBoxLayout,
-    QMainWindow,
-    QSplitter,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMainWindow, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from .bars.right_sidebar import RightSidebar
-from .bars.secondary_sidebar import SecondarySidebar
-from .bars.sidebar import Sidebar
-from .bars.title_bar import CustomTitleBar
-from .pages import (
-    DashboardPage,
-    ExportPage,
-    ScanPage,
-    SettingsPage,
-    SplitPage,
-    ViewerPage,
-)
+from .bars.primary_sidebar import PrimarySidebar
+from .bars.activity_bar import ActivityBar
+from .bars.title_bar import TitleBar
+from .pages import (DashboardPage, ExportPage, ScanPage, SettingsPage, SplitPage, ViewerPage)
 
 
 class MainWindow(QMainWindow):
@@ -42,7 +27,8 @@ class MainWindow(QMainWindow):
         self.title_bar.open_folder_requested.connect(self._open_folder_dialog)
         self.title_bar.path_submitted.connect(self._handle_global_path)
         self.secondary_sidebar.file_double_clicked.connect(self._handle_global_path)
-        # self.index_page.path_changed.connect(self._update_ui_path)
+        self.right_sidebar.tab_changed.connect(self.viewer_page.set_mode)
+        self.settings_page.templates_changed.connect(self.viewer_page.update_templates_combo)
 
     def _build_ui(self):
         central = QWidget()
@@ -52,7 +38,7 @@ class MainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        self.title_bar = CustomTitleBar(self)
+        self.title_bar = TitleBar(self)
         main_layout.addWidget(self.title_bar)
 
         bottom_widget = QWidget()
@@ -60,11 +46,11 @@ class MainWindow(QMainWindow):
         bottom_layout.setContentsMargins(0, 0, 0, 0)
         bottom_layout.setSpacing(0)
 
-        self.sidebar = Sidebar()
+        self.sidebar = ActivityBar()
         self.sidebar.setFixedWidth(64)
         bottom_layout.addWidget(self.sidebar)
 
-        self.secondary_sidebar = SecondarySidebar()
+        self.secondary_sidebar = PrimarySidebar()
         self.stack = QStackedWidget()
         self.stack.setObjectName("mainContent")
         self.stack.setMinimumWidth(500) 

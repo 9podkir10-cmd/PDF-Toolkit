@@ -1,21 +1,11 @@
 import os
-
 from PySide6.QtCore import QDir, Qt, Signal
-from PySide6.QtWidgets import (
-    QFileSystemModel,
-    QHBoxLayout,
-    QLabel,
-    QStackedWidget,
-    QTreeView,
-    QVBoxLayout,
-    QWidget,
-)
-
-from backend.explorer import ExplorerWidget
+from PySide6.QtWidgets import QFileSystemModel, QHBoxLayout, QLabel, QStackedWidget, QTreeView, QVBoxLayout, QWidget
 
 
-class FileExplorerWidget(QWidget):
-    """Внутренний виджет для отображения дерева файлов."""
+class ExplorerWidget(QWidget):
+    file_double_clicked = Signal(str)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("fileExplorer")
@@ -24,7 +14,7 @@ class FileExplorerWidget(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # --- ЗАГОЛОВОК EXPLORER ---
+        # --- Заголовок ---
         header_widget = QWidget()
         header_widget.setObjectName("explorerHeader")
         header_layout = QHBoxLayout(header_widget)
@@ -34,35 +24,30 @@ class FileExplorerWidget(QWidget):
         self.title_label.setObjectName("explorerTitle")
         header_layout.addWidget(self.title_label)
         header_layout.addStretch()
-        
         main_layout.addWidget(header_widget)
-        # --------------------------
 
-        # Стек для переключения между пустым состоянием и деревом
+        # --- Стек: Пусто / Дерево ---
         self.stacked_widget = QStackedWidget()
         main_layout.addWidget(self.stacked_widget)
 
-        # 1. Заглушка (когда папка не выбрана)
         self.empty_label = QLabel("No folder opened")
         self.empty_label.setAlignment(Qt.AlignCenter)
         self.empty_label.setStyleSheet("color: #666666; font-size: 12px;")
         self.stacked_widget.addWidget(self.empty_label)
 
-        # 2. Само дерево
         self.tree = QTreeView()
         self.model = QFileSystemModel()
         self.model.setFilter(QDir.AllDirs | QDir.NoDotAndDotDot | QDir.Files)
-        self.tree.setModel(self.model)
         
-        # Настройки внешнего вида
+        self.tree.setModel(self.model)
         self.tree.setHeaderHidden(True)
         self.tree.setAnimated(True)
-        self.tree.setIndentation(12) # Чуть уменьшили отступ для компактности
-        self.tree.setRootIsDecorated(True)
-        self.tree.setExpandsOnDoubleClick(True)
+        self.tree.setIndentation(12)
         
         for i in range(1, self.model.columnCount()):
             self.tree.setColumnHidden(i, True)
+
+        self.tree.doubleClicked.connect(self._on_double_click)
 
         self.stacked_widget.addWidget(self.tree)
         self.stacked_widget.setCurrentWidget(self.empty_label)
@@ -79,8 +64,13 @@ class FileExplorerWidget(QWidget):
         self.tree.setRootIndex(self.model.index(path))
         self.stacked_widget.setCurrentWidget(self.tree)
 
+    def _on_double_click(self, index):
+        path = self.model.filePath(index)
+        if os.path.isfile(path):
+            self.file_double_clicked.emit(path)
 
-class SecondarySidebar(QStackedWidget):
+
+class PrimarySidebar(QStackedWidget):
     file_double_clicked = Signal(str) 
     
     def __init__(self, parent=None):
@@ -97,7 +87,6 @@ class SecondarySidebar(QStackedWidget):
             explorer.file_double_clicked.connect(self.file_double_clicked.emit)
             self.addWidget(explorer)
             self.explorers.append(explorer)
-
 
         for _ in range(3):
             self.addWidget(QWidget())

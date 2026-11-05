@@ -1,8 +1,8 @@
 import sys
 from pathlib import Path
 
-from .repository import ConfigRepository
-from .service import ConfigService
+from .config_repository import ConfigRepository
+from .config_service import ConfigService
 
 CONFIG_FILENAME = "settings.json"
 _config_service_instance = None

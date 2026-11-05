@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pymupdf
 from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
+from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -24,11 +24,11 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons"))
 ICON_LEFT = os.path.join(ICONS_DIR, "arrows/left_arrow.svg")
 ICON_RIGHT = os.path.join(ICONS_DIR, "arrows/right_arrow.svg")
-ICON_MINUS = os.path.join(ICONS_DIR, "BasePDFViewer/minus.svg")
-ICON_PLUS = os.path.join(ICONS_DIR, "BasePDFViewer/plus.svg")
-ICON_FIT = os.path.join(ICONS_DIR, "BasePDFViewer/page_fit.svg")
-ICON_HAND = os.path.join(ICONS_DIR, "BasePDFViewer/hand.svg")
-ICON_CURSOR = os.path.join(ICONS_DIR, "BasePDFViewer/cursor.svg")
+ICON_MINUS = os.path.join(ICONS_DIR, "pdf_viewer/minus.svg")
+ICON_PLUS = os.path.join(ICONS_DIR, "pdf_viewer/plus.svg")
+ICON_FIT = os.path.join(ICONS_DIR, "pdf_viewer/page_fit.svg")
+ICON_HAND = os.path.join(ICONS_DIR, "pdf_viewer/hand.svg")
+ICON_CURSOR = os.path.join(ICONS_DIR, "pdf_viewer/cursor.svg")
 
 
 class BasePDFGraphicsView(QGraphicsView):
@@ -52,20 +52,26 @@ class BasePDFGraphicsView(QGraphicsView):
         self.doc = None
 
     def load_pdf(self, pdf_path: str, page_num: int = 0):
+        if not pdf_path:
+            return
         try:
-            current_transform = self.transform() 
-            pdf_bytes = Path(pdf_path).read_bytes()
-            self.doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-            
-            page = self.doc[page_num]            
+            current_transform = self.transform()
+            self.current_pdf_path = pdf_path
+            self.current_page_num = page_num
+            if self.doc:
+                self.doc.close()
+
+            self.doc = pymupdf.open(pdf_path)
+            page = self.doc[page_num]
+
             pix = page.get_pixmap(dpi=self.dpi)
             img_data = pix.tobytes("ppm")
             pixmap = QPixmap()
-            pixmap.loadFromData(img_data)
+            pixmap.loadFromData(img_data)  
             self.current_pixmap = pixmap
             self.pixmap_item.setPixmap(pixmap)
             self.scene.setSceneRect(QRectF(0, 0, pixmap.width(), pixmap.height()))
-            
+
             if not current_transform.isIdentity():
                 self.setTransform(current_transform)
             else:
@@ -74,10 +80,8 @@ class BasePDFGraphicsView(QGraphicsView):
             total = self.doc.page_count if self.doc else 0
             self.page_changed.emit(page_num + 1, total) 
             
-        except Exception:
-            self.pixmap_item.setPixmap(QPixmap())
-            self.scene.setSceneRect(QRectF(0, 0, 400, 300))
-            self.fitInView(self.scene.sceneRect(), Qt.KeepAspectRatio)
+        except Exception as e:
+            print(f"Error loading PDF: {e}")
 
     def current_page(self):
         return self.current_page_num
@@ -107,7 +111,32 @@ class BasePDFGraphicsView(QGraphicsView):
             self.setDragMode(QGraphicsView.NoDrag)
 
 
+
+    def set_tool(self, tool):
+        if hasattr(self, 'current_tool') and self.current_tool:
+            self.current_tool.deactivate()
+        self.current_tool = tool
+        self.current_tool.activate()
+
+    def mousePressEvent(self, event):
+        if hasattr(self, 'current_tool') and self.current_tool.mouse_press(event):
+            return # Инструмент обработал событие, не передаем дальше
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if hasattr(self, 'current_tool') and self.current_tool.mouse_move(event):
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if hasattr(self, 'current_tool') and self.current_tool.mouse_release(event):
+            return
+        super().mouseReleaseEvent(event)
+
+
 class BasePDFViewer(QWidget):
+    toolbar_mode_changed = Signal(int)
+    
     def _create_view(self):
         return BasePDFGraphicsView(self)
 
@@ -152,7 +181,7 @@ class BasePDFViewer(QWidget):
         toolbar_layout.addWidget(self.lbl_total_pages)
         toolbar_layout.addWidget(self.btn_next_page)
 
-        toolbar_layout.addStretch(1)
+        toolbar_layout.addSpacing(30)
 
         self.btn_zoom_out = QPushButton()
         self.btn_zoom_out.setIcon(QIcon(ICON_MINUS))
@@ -214,7 +243,7 @@ class BasePDFViewer(QWidget):
         self.btn_fit_page.clicked.connect(self._fit_page)
         self.zoom_combo.currentTextChanged.connect(self._zoom_combo_changed)
         
-        self.btn_group.idClicked.connect(self._on_mode_changed)
+        self.btn_group.idClicked.connect(self._on_toolbar_button_clicked)
         
         self.view.page_changed.connect(self._on_view_page_changed)
 
@@ -270,11 +299,13 @@ class BasePDFViewer(QWidget):
                 pass
 
     # --- Режимы ---
-    def _on_mode_changed(self, button_id: int):
+    def _on_toolbar_button_clicked(self, button_id: int):
         if button_id == 0:
             self.view.set_mode("hand")
         else:
             self.view.set_mode("select")
+        
+        self.toolbar_mode_changed.emit(button_id)
 
     def setup_shortcuts(self):
         context = Qt.ShortcutContext.WindowShortcut
@@ -290,6 +321,14 @@ class BasePDFViewer(QWidget):
         action_select.setShortcutContext(context)
         action_select.triggered.connect(self.btn_select.click)
         self.addAction(action_select)    
+        
+        action_prev = QShortcut(QKeySequence(Qt.Key.Key_Left), self.view)
+        action_prev.setContext(Qt.ShortcutContext.WidgetShortcut)
+        action_prev.activated.connect(self._prev_page)
+
+        action_next = QShortcut(QKeySequence(Qt.Key.Key_Right), self.view)
+        action_next.setContext(Qt.ShortcutContext.WidgetShortcut)
+        action_next.activated.connect(self._next_page)
 
     # --- Прокси-методы ---
     def load_pdf(self, pdf_path: str, page_num: int = 0):

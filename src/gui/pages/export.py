@@ -2,18 +2,9 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox,
-    QFileDialog,
-    QFormLayout,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
-    QMessageBox,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
+    QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+    QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+    QPushButton, QVBoxLayout, QWidget,
 )
 
 from backend.collect_data import scan_and_export
@@ -89,33 +80,26 @@ class ExportPage(QWidget):
         self.input_path = folder_path
 
     def _browse_output(self):
-        directory = QFileDialog.getExistingDirectory(
-            self,
-            "Select Output Folder"
-        )
-
+        directory = QFileDialog.getExistingDirectory(self, "Select Output Folder")
         if directory:
             self.output_edit.setText(directory)
 
     def _selected_columns(self):
         columns = []
-
         for i in range(self.columns_list.count()):
             item = self.columns_list.item(i)
-
             if item.checkState() == Qt.Checked:
                 columns.append(item.text())
-
         return columns
 
     def _run(self):
-        input_path = self.input_path.strip()
+        input_path_str = self.input_path.strip()
 
-        if not input_path:
+        if not input_path_str:
             QMessageBox.warning(self, "Missing Input", "Please select a PDF file or directory.")
             return
 
-        input_path = Path(input_path)
+        input_path = Path(input_path_str)
 
         if not input_path.exists():
             QMessageBox.critical(self, "Error", f"Path does not exist:\n{input_path}")
@@ -124,20 +108,18 @@ class ExportPage(QWidget):
         columns = self._selected_columns()
         export_format = self.format_box.currentText()
 
-        if export_format == "clipboard":
-            output_path = None
-        else:
-            output = self.output_edit.text().strip()
-            output_path = output if output else None
+        output = self.output_edit.text().strip()
+        output_path = output if output else None
             
         try:
-            scan_and_export(
+            success_message = scan_and_export(
                 input_path=str(input_path),
                 output_path=output_path,
-                format=export_format,
+                export_format=export_format,
                 columns=columns,
             )
-            QMessageBox.information(self, "Export Complete", "Metadata exported successfully.")
+            
+            QMessageBox.information(self, "Успех", success_message)
 
         except Exception as e:
-            QMessageBox.critical(self, "Export Failed", str(e))
+            QMessageBox.critical(self, "Ошибка экспорта", str(e))

@@ -5,7 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "sidebar"))
+ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "activity_bar"))
 ICON_DASHBOARD = os.path.join(ICON_DIR, "dashboard.svg")
 ICON_EXPORT    = os.path.join(ICON_DIR, "export.svg")
 ICON_SPLIT     = os.path.join(ICON_DIR, "split.svg")
@@ -14,7 +14,7 @@ ICON_VIEWER    = os.path.join(ICON_DIR, "viewer.svg")
 ICON_SETTINGS  = os.path.join(ICON_DIR, "settings.svg")
 
 
-class Sidebar(QWidget):
+class ActivityBar(QWidget):
     viewer_clicked = Signal()
     export_clicked = Signal()
     split_clicked = Signal()
@@ -42,7 +42,7 @@ class Sidebar(QWidget):
         self.settings_button = QPushButton()
 
         buttons = [
-            (self.viewer_button, self.viewer_clicked, ICON_VIEWER, "PDF/TXT Viewer"),            
+            (self.viewer_button, self.viewer_clicked, ICON_VIEWER, "Viewer"),            
             (self.export_button, self.export_clicked, ICON_EXPORT, "Export"),
             (self.split_button, self.split_clicked, ICON_SPLIT, "Split"),        
             (self.scan_button, self.scan_clicked, ICON_SCAN, "Scan"),

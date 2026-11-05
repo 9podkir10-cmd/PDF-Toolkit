@@ -42,7 +42,7 @@ class ScanResult(BaseModel):
 class ScanRequest(BaseModel):
     output_folder: Path = Field(..., description="Куда сохранять результаты")
     base_filename: str = Field("scan", description="Базовое имя файла")
-    file_format: str = Field("bmp", description="pdf / jpeg / png / bmp")
+    file_format: str = Field("bmp", description="bmp") # pdf / jpeg / png 
     split_by_barcode: bool = False
     barcode_modes: list[str] = Field(default_factory=lambda: ["patch1", "patch2", "patch3", "patch4", "patchT"])
     split_by_count: int | None = Field(None, ge=1)

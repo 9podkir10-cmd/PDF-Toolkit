@@ -1,12 +1,9 @@
-# src/backend/scanning/drivers/base.py
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 
-from ..models import ScannedPage, ScannerInfo
-
+from ..scanning_models import ScannedPage, ScannerInfo, ScanRequest
 
 class BaseScanner(ABC):
-    """Абстрактный интерфейс сканера."""
 
     @abstractmethod
     def list_devices(self) -> list[ScannerInfo]:
@@ -19,8 +16,7 @@ class BaseScanner(ABC):
         ...
 
     @abstractmethod
-    def acquire(self, show_ui: bool = True) -> Iterator[ScannedPage]:
-        """Запускает сканирование. Yields страницы по мере поступления."""
+    def acquire(self, show_ui: bool = True, request: ScanRequest | None = None) -> Iterator[ScannedPage]:
         ...
 
     @abstractmethod

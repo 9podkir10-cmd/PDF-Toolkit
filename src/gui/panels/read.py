@@ -8,19 +8,8 @@ class ReadToolsPanel(QWidget):
         
         layout = QVBoxLayout(self)
         layout.setContentsMargins(15, 15, 15, 15)
-        layout.setSpacing(10)
+        layout.setSpacing(20)
 
-        layout.addWidget(QLabel("Инструменты чтения"))
-        
-        # Заглушки для будущих функций
-        self.btn_search = QPushButton("Поиск (Ctrl+F)")
-        self.btn_marker = QPushButton("Маркер")
-        self.btn_underline = QPushButton("Подчеркивание")
-        self.btn_note = QPushButton("Заметки")
-        
-        layout.addWidget(self.btn_search)
-        layout.addWidget(self.btn_marker)
-        layout.addWidget(self.btn_underline)
-        layout.addWidget(self.btn_note)
+        layout.addWidget(QLabel("Раздел в разработке"))
         
         layout.addStretch()

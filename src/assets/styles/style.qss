@@ -21,7 +21,6 @@ QToolTip {
 /* Первый сайдбар (с иконками) */
 #sidebar {
     background-color: #181818;
-    border-right: 1px solid #333333; 
 }
 
 /* Кнопки первого сайдбара */
@@ -212,11 +211,6 @@ QTreeView::branch {
     border: 1px solid #333333;
 }
 
-
-
-
-
-
 /* --- Панель инструментов (Right Sidebar) --- */
 #rightSidebar {
     background-color: #181818;
@@ -254,4 +248,75 @@ QTreeView::branch {
     text-transform: uppercase;
     letter-spacing: 1px;
     margin-bottom: 10px;
+}
+
+/* =========================================================
+   6. BATCH PREVIEW (Сканирование)
+   ========================================================= */
+#batchPreviewWidget {
+    background-color: #1e1e1e;
+}
+
+#batchTitle {
+    font-size: 14px;
+    font-weight: bold;
+    color: #cccccc;
+    padding-bottom: 10px;
+}
+
+/* Скролл-зона */
+#batchScrollArea {
+    border: none;
+    background-color: transparent;
+}
+#batchScrollContent {
+    background-color: transparent;
+}
+
+/* Заголовок группы документов */
+#scanDocTitle {
+    font-size: 13px;
+    font-weight: bold;
+    color: #007acc;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #333333;
+}
+
+/* Миниатюра страницы */
+#scanThumbnail {
+    background-color: #252526; /* Темный фон карточки */
+    border: 2px solid #333333; /* Рамка */
+    border-radius: 6px;        /* Скругленные углы */
+    padding: 5px;
+}
+
+/* Эффект при наведении на миниатюру */
+#scanThumbnail:hover {
+    border: 2px solid #007acc; /* Синяя рамка как в VS Code */
+    background-color: #2d2d2d; 
+}
+
+/* Стилизация скроллбара (как в VS Code) */
+QScrollBar:vertical {
+    border: none;
+    background: #1e1e1e;
+    width: 10px;
+    margin: 0px 0px 0px 0px;
+}
+QScrollBar::handle:vertical {
+    background: #424242;
+    min-height: 20px;
+    border-radius: 5px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #4f4f4f;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    border: none;
+    background: none;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: none;
 }

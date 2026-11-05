@@ -1,29 +1,12 @@
 import os
-
 from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
-    QFileDialog,
-    QFormLayout,
-    QGroupBox,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMessageBox,
-    QPlainTextEdit,
-    QPushButton,
-    QSpinBox,
-    QVBoxLayout,
-    QWidget,
+    QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
+    QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+    QSpinBox, QVBoxLayout, QWidget,
 )
-
-from backend.barcodes import (
-    find_pdf_files,
-    process_single_pdf_file,
-)
-from backend.extract_pages import (
-    extract_pages,
-)
+from backend.barcodes import find_pdf_files, process_single_pdf_file
+from backend.extract_pages import extract_pages
 
 
 class SplitWorker(QObject):
@@ -34,91 +17,43 @@ class SplitWorker(QObject):
 
     def __init__(self, input_path, output_path, mode, value, start, end, patch_codes=None):
         super().__init__()
-        self.input_path = input_path
-        self.output_path = output_path
-        self.mode = mode
-        self.value = value
-        self.start = start
-        self.end = end
-        self.patch_codes = patch_codes if patch_codes is not None else []
+        self.input_path, self.output_path, self.mode = input_path, output_path, mode
+        self.value, self.start, self.end = value, start, end
+        self.patch_codes = patch_codes or []
 
     def run(self):
         try:
-            if self.mode == "patch":
-                if os.path.isfile(self.input_path):
-                    self.log_signal.emit(f"Processing single PDF: {self.input_path}")
-                    created = process_single_pdf_file(
-                        self.input_path,
-                        self.patch_codes,
-                        self.output_path or None
-                    )
-                    self.log_signal.emit(f"Created files: {len(created)}")
-                    self.progress.emit(100)
-                elif os.path.isdir(self.input_path):
-                    pdf_files = find_pdf_files(self.input_path)
-                    total = len(pdf_files)
-                    if total == 0:
-                        self.log_signal.emit("No PDF files found.")
-                        self.progress.emit(100)
-                        self.finished.emit()
-                        return
-                    self.log_signal.emit(f"Found {total} PDF files.")
-                    total_created = 0
-                    for i, pdf_file in enumerate(pdf_files, 1):
-                        progress_val = int((i / total) * 100)
-                        self.progress.emit(progress_val)
-                        self.log_signal.emit(f"Processing {i}/{total}: {os.path.basename(pdf_file)}")
-                        created = process_single_pdf_file(
-                            pdf_file,
-                            self.patch_codes,
-                            self.output_path or None
-                        )
-                        total_created += len(created)
-                    self.progress.emit(100)
-                    self.log_signal.emit(f"Total created files: {total_created}")
+            is_file = os.path.isfile(self.input_path)
+            if not (is_file or os.path.isdir(self.input_path)):
+                self.error.emit("Input must be a PDF file or a folder.")
+                return
+
+            pdf_files = [self.input_path] if is_file else find_pdf_files(self.input_path)
+            if not pdf_files:
+                self.log_signal.emit("No PDF files found.")
+                self.progress.emit(100)
+                self.finished.emit()
+                return
+
+            self.log_signal.emit(f"Processing single PDF: {self.input_path}" if is_file else f"Found {len(pdf_files)} PDF files.")
+            total_created = 0
+
+            for i, pdf in enumerate(pdf_files, 1):
+                if not is_file:
+                    self.progress.emit(int((i / len(pdf_files)) * 100))
+                    self.log_signal.emit(f"Processing {i}/{len(pdf_files)}: {os.path.basename(pdf)}")
+
+                if self.mode == "patch":
+                    created = process_single_pdf_file(pdf, self.patch_codes, self.output_path or None)
+                    total_created += len(created)
+                    if is_file: self.log_signal.emit(f"Created files: {total_created}")
                 else:
-                    self.error.emit("Input must be a PDF file or a folder.")
-                    return
-            else:
-                if os.path.isfile(self.input_path):
-                    self.log_signal.emit(f"Processing single PDF: {self.input_path}")
-                    extract_pages(
-                        self.input_path,
-                        self.output_path or None,
-                        self.mode,
-                        self.value,
-                        self.start,
-                        self.end,
-                        log_callback=lambda msg: self.log_signal.emit(msg)
-                    )
-                    self.progress.emit(100)
-                elif os.path.isdir(self.input_path):
-                    pdf_files = find_pdf_files(self.input_path)
-                    total = len(pdf_files)
-                    if total == 0:
-                        self.log_signal.emit("No PDF files found.")
-                        self.progress.emit(100)
-                        self.finished.emit()
-                        return
-                    self.log_signal.emit(f"Found {total} PDF files.")
-                    for i, pdf_file in enumerate(pdf_files, 1):
-                        progress_val = int((i / total) * 100)
-                        self.progress.emit(progress_val)
-                        self.log_signal.emit(f"Processing {i}/{total}: {os.path.basename(pdf_file)}")
-                        extract_pages(
-                            pdf_file,
-                            self.output_path or None,
-                            self.mode,
-                            self.value,
-                            self.start,
-                            self.end,
-                            log_callback=lambda msg: self.log_signal.emit(msg)
-                        )
-                    self.progress.emit(100)
-                    self.log_signal.emit("All files processed.")
-                else:
-                    self.error.emit("Input must be a PDF file or a folder.")
-                    return
+                    extract_pages(pdf, self.output_path or None, self.mode, self.value, self.start, self.end, log_callback=self.log_signal.emit)
+
+            if not is_file:
+                self.progress.emit(100)
+                self.log_signal.emit(f"Total created files: {total_created}" if self.mode == "patch" else "All files processed.")
+            
             self.finished.emit()
         except Exception as e:
             self.error.emit(str(e))
@@ -146,7 +81,7 @@ class SplitPage(QWidget):
 
         form = QFormLayout()
         form.setSpacing(15)
-
+        
         self.output_edit = QLineEdit()
         self.output_button = QPushButton("Browse")
         output_layout = QHBoxLayout()
@@ -159,28 +94,27 @@ class SplitPage(QWidget):
         form.addRow("Mode:", self.mode_box)
 
         self.value_spin = QSpinBox()
-        self.value_spin.setMinimum(1)
-        self.value_spin.setMaximum(9999)
-        form.addRow("Pages:", self.value_spin)
-
+        self.value_spin.setRange(1, 9999)
+        
         self.start_spin = QSpinBox()
+        self.start_spin.setRange(1, 9999)
         self.start_spin.setMinimum(1)
+        
         self.end_spin = QSpinBox()
-        self.end_spin.setMinimum(1)
-
+        self.end_spin.setRange(1, 9999)
+        self.start_spin.setMinimum(1)
+        
+        form.addRow("Pages:", self.value_spin)
+        
         range_layout = QHBoxLayout()
-        range_layout.addWidget(QLabel("Start"))
-        range_layout.addWidget(self.start_spin)
-        range_layout.addSpacing(20)
-        range_layout.addWidget(QLabel("End"))
-        range_layout.addWidget(self.end_spin)
-
+        for w in [QLabel("Start"), self.start_spin, QLabel("End"), self.end_spin]:
+            range_layout.addWidget(w)
         self.range_group = QGroupBox("Page Range")
         self.range_group.setLayout(range_layout)
-
         main_layout.addLayout(form)
         main_layout.addWidget(self.range_group)
 
+        # Блок Patch
         self.patch_combo = QComboBox()
         self.patch_combo.addItems(["patch1", "patch2", "patch3", "patch4", "patchT"])
         patch_layout = QVBoxLayout()
@@ -189,7 +123,6 @@ class SplitPage(QWidget):
         self.patch_group = QGroupBox("Page Patch")
         self.patch_group.setLayout(patch_layout)
         self.patch_group.setEnabled(False)
-
         main_layout.addWidget(self.patch_group)
 
         self.run_button = QPushButton("Split")
@@ -201,7 +134,6 @@ class SplitPage(QWidget):
         self.log_text.setMinimumHeight(320)
         self.log_text.setPlaceholderText("Processing log...")
         main_layout.addWidget(self.log_text)
-
         main_layout.addStretch()
         self._update_mode()
 
@@ -210,73 +142,38 @@ class SplitPage(QWidget):
         self.mode_box.currentIndexChanged.connect(self._update_mode)
         self.run_button.clicked.connect(self._run)
 
-    def _log(self, message: str):
-        self.log_text.appendPlainText(message)
-
-    def _log_progress(self, value: int):
-        self._log(f"Progress: {value}%")
-
-    def open_file(self, file_path: str):
-        self.current_path = file_path
-
-    def open_folder(self, folder_path: str):
-        self.current_path = folder_path
+    def _log(self, message: str): self.log_text.appendPlainText(message)
+    def _log_progress(self, value: int): self._log(f"Progress: {value}%")
+    def open_file(self, file_path: str): self.current_path = file_path
+    def open_folder(self, folder_path: str): self.current_path = folder_path
 
     def _browse_output(self):
-        directory = QFileDialog.getExistingDirectory(self, "Select Output Folder")
-        if directory:
+        if directory := QFileDialog.getExistingDirectory(self, "Select Output Folder"):
             self.output_edit.setText(directory)
 
     def _update_mode(self):
         mode = self.mode_box.currentText()
-        if mode == "range":
-            self.value_spin.setEnabled(False)
-            self.range_group.setEnabled(True)
-            self.patch_group.setEnabled(False)
-        elif mode == "patch":
-            self.value_spin.setEnabled(False)
-            self.range_group.setEnabled(False)
-            self.patch_group.setEnabled(True)
-        else:
-            self.value_spin.setEnabled(True)
-            self.range_group.setEnabled(False)
-            self.patch_group.setEnabled(False)
+        self.value_spin.setEnabled(mode in ("first", "last"))
+        self.range_group.setEnabled(mode == "range")
+        self.patch_group.setEnabled(mode == "patch")
 
     def _run(self):
         if self.worker_thread and self.worker_thread.isRunning():
-            QMessageBox.information(self, "Busy", "Processing is already running.")
-            return
+            return QMessageBox.information(self, "Busy", "Processing is already running.")
 
-        input_path = self.current_path.strip()
-        output_path = self.output_edit.text().strip()
-        mode = self.mode_box.currentText()
-        value = self.value_spin.value()
-        start = self.start_spin.value()
-        end = self.end_spin.value()
+        input_path, output_path = self.current_path.strip(), self.output_edit.text().strip()
+        mode, value = self.mode_box.currentText(), self.value_spin.value()
+        start, end = self.start_spin.value(), self.end_spin.value()
 
         if not input_path:
-            QMessageBox.warning(self, "Input Required", "Please select a PDF file or folder.")
-            return
-
-        if mode in ("first", "last") and value <= 0:
-            QMessageBox.warning(self, "Invalid Value", "Number of pages must be greater than 0.")
-            return
-
-        if mode == "range":
-            if start <= 0 or end <= 0:
-                QMessageBox.warning(self, "Invalid Range", "Page numbers must be greater than 0.")
-                return
-            if start > end:
-                QMessageBox.warning(self, "Invalid Range", "Start page cannot be greater than end page.")
-                return
+            return QMessageBox.warning(self, "Input Required", "Please select a PDF file or folder.")
+        if mode == "range" and (start <= 0 or end <= 0 or start > end):
+            return QMessageBox.warning(self, "Invalid Range", "Invalid page range specified.")
 
         patch_codes = [self.patch_combo.currentText()] if mode == "patch" else None
-
         self.run_button.setEnabled(False)
 
-        self.worker = SplitWorker(
-            input_path, output_path, mode, value, start, end, patch_codes
-        )
+        self.worker = SplitWorker(input_path, output_path, mode, value, start, end, patch_codes)
         self.worker_thread = QThread()
         self.worker.moveToThread(self.worker_thread)
 
@@ -284,7 +181,6 @@ class SplitPage(QWidget):
         self.worker.progress.connect(self._log_progress)
         self.worker.finished.connect(self._on_finished)
         self.worker.error.connect(self._on_error)
-
         self.worker_thread.started.connect(self.worker.run)
         self.worker_thread.start()
 
@@ -299,9 +195,8 @@ class SplitPage(QWidget):
         QMessageBox.critical(self, "Error", error_msg)
 
     def _cleanup_thread(self):
-        if self.worker_thread and self.worker_thread.isRunning():
+        if self.worker_thread:
             self.worker_thread.quit()
             self.worker_thread.wait()
-        self.worker_thread = None
-        self.worker = None
+        self.worker_thread, self.worker = None, None
         self.run_button.setEnabled(True)

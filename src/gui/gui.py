@@ -46,4 +46,4 @@ def run_gui() -> None:
 
     window = MainWindow()
     window.showMaximized()
-    app.exec()
+    sys.exit(app.exec())

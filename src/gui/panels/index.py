@@ -1,15 +1,6 @@
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QPlainTextEdit,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel,
+    QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
 
 class IndexToolsPanel(QWidget):
@@ -28,7 +19,6 @@ class IndexToolsPanel(QWidget):
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(10)
 
-        # ---- ocr buttons ----
         ocr_row = QHBoxLayout()
         self.ocr_button = QPushButton("Распознать выделенную область")
         self.ocr_button.setMinimumHeight(40)
@@ -48,7 +38,6 @@ class IndexToolsPanel(QWidget):
         layout.addWidget(self.clear_button)
         layout.addSpacing(10)
 
-        # ---- результат распознавания ----
         self.ocr_info = QLabel("Выделено областей: 0")
         layout.addWidget(self.ocr_info)
         
@@ -56,19 +45,16 @@ class IndexToolsPanel(QWidget):
         self.result_text.setPlaceholderText("Здесь появится распознанный текст...")
         layout.addWidget(self.result_text, 1)
 
-        # ---- Rename templates ----
         layout.addWidget(QLabel("Шаблон переименования:"))
         self.template_combo = QComboBox()
         self.template_combo.addItem("Не использовать", -1)
         self.template_combo.currentIndexChanged.connect(self._on_combo_changed)
         layout.addWidget(self.template_combo)
 
-        # ---- имя файла ----
         layout.addWidget(QLabel("Имя файла"))
         self.filename_edit = QLineEdit()
         layout.addWidget(self.filename_edit)
 
-        # ---- Apply button ----
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.setToolTip("Enter")
         self.apply_btn.setMinimumHeight(42)
@@ -78,7 +64,6 @@ class IndexToolsPanel(QWidget):
     def _on_combo_changed(self, index):
         self.template_changed.emit(self.template_combo.currentData())
 
-    # --- Прокси-методы для управления из Ocr_fPage ---
     def set_ocr_running(self, running: bool):
         self.apply_btn.setEnabled(not running)
         self.ocr_button.setEnabled(not running and "0" not in self.ocr_info.text())

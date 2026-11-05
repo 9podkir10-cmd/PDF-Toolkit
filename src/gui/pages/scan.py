@@ -1,40 +1,23 @@
-import os
-from pathlib import Path
-
-from PIL import Image
 from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
-    QFileDialog,
-    QFormLayout,
-    QGroupBox,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
-    QMessageBox,
-    QPlainTextEdit,
-    QProgressBar,
-    QPushButton,
-    QSpinBox,
-    QVBoxLayout,
-    QWidget,
+    QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, 
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, 
+    QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QVBoxLayout, QWidget
 )
 
 from backend.config import get_config_service
 from backend.scanning import ScanRequest, get_scan_service
-from backend.scanning.models import Batch, Document, Page
 
 
 class ScanWorker(QObject):
     log_signal = Signal(str)
-    finished_signal = Signal(list)
+    finished_signal = Signal(object)
     error_signal = Signal(str)
 
     def __init__(
         self,
-        scanner_name: str | None,
+        source_type: str,
+        scanner_name: str,
         output_folder: str,
         base_filename: str,
         split_by_barcode: bool,
@@ -43,6 +26,7 @@ class ScanWorker(QObject):
         profile=None
     ):
         super().__init__()
+        self.source_type = source_type
         self.scanner_name = scanner_name
         self.output_folder = output_folder
         self.base_filename = base_filename
@@ -54,11 +38,9 @@ class ScanWorker(QObject):
     def run(self):
         try:
             service = get_scan_service()
-            self.log_signal.emit(f"Подключение к сканеру: {self.scanner_name or 'по умолчанию'}...")
-            service.open_twain(self.scanner_name)
-            self.log_signal.emit("Сканирование запущено (окно драйвера Avision)...")
+            
             request = ScanRequest(
-                output_folder=Path(self.output_folder),
+                output_folder=self.output_folder,
                 base_filename=self.base_filename,
                 split_by_barcode=self.split_by_barcode,
                 barcode_modes=self.barcode_modes,
@@ -72,15 +54,20 @@ class ScanWorker(QObject):
                 duplex=self.profile.duplex if self.profile else None,
             )
 
-            result_files = service.scan(request)
-            service.close()
+            if self.source_type == "folder":
+                self.log_signal.emit(f"Загрузка из папки: {self.scanner_name}...")
+                files, batch = service.execute_folder_scan(self.scanner_name, request)
+            else:
+                self.log_signal.emit(f"Подключение к сканеру: {self.scanner_name or 'по умолчанию'}...")
+                files, batch = service.execute_scan(self.scanner_name, request)
 
-            if result_files:
-                self.log_signal.emit(f"Создано файлов: {len(result_files)}")
-                self.finished_signal.emit([str(p) for p in result_files])
+            if files:
+                self.log_signal.emit(f"Создано файлов: {len(files)}")
+                self.finished_signal.emit(batch)
             else:
                 self.log_signal.emit("Сканирование не дало результатов.")
-                self.finished_signal.emit([])
+                self.finished_signal.emit(None)
+                
         except Exception as e:
             self.error_signal.emit(str(e))
 
@@ -90,6 +77,8 @@ class ScanPage(QWidget):
         super().__init__()
         self.worker = None
         self.thread = None
+        self.scanner_name = None
+        self.scanner_type = None
         self.config_service = get_config_service()
         self._build_ui()
         self._connect_signals()
@@ -107,7 +96,7 @@ class ScanPage(QWidget):
         left_layout.setSpacing(12)
         left_layout.setContentsMargins(5, 5, 5, 5)
 
-        title = QLabel("Scan")
+        title = QLabel("Scan (Demo)")
         title.setStyleSheet("font-size: 20px; font-weight: bold;")
         left_layout.addWidget(title)
 
@@ -122,10 +111,14 @@ class ScanPage(QWidget):
         scanner_layout = QHBoxLayout()
         self.scanner_label = QLabel("Не выбран")
         self.scanner_label.setMinimumWidth(200)
-        self.select_scanner_btn = QPushButton("Выбрать...")
+        self.select_scanner_btn = QPushButton("Сканер...")
+        self.load_folder_btn = QPushButton("Из папки...")
+        self.load_folder_btn.setToolTip("Сканировать изображения из выбранной папки")
+        
         scanner_layout.addWidget(self.scanner_label)
         scanner_layout.addWidget(self.select_scanner_btn)
-        form.addRow("Сканер:", scanner_layout)
+        scanner_layout.addWidget(self.load_folder_btn)
+        form.addRow("Источник:", scanner_layout)
 
         output_layout = QHBoxLayout()
         self.output_edit = QLineEdit()
@@ -211,20 +204,10 @@ class ScanPage(QWidget):
 
     def _connect_signals(self):
         self.select_scanner_btn.clicked.connect(self._select_scanner)
+        self.load_folder_btn.clicked.connect(self._select_folder_source)
         self.browse_output_btn.clicked.connect(self._browse_output)
         self.scan_btn.clicked.connect(self._start_scan)
         self.split_mode_combo.currentIndexChanged.connect(self._update_split_options)
-
-    def _get_next_base_filename(self, output_folder: str) -> str:
-        max_num = -1
-        try:
-            for entry in os.listdir(output_folder):
-                name, _ext = os.path.splitext(entry)
-                if name.isdigit():
-                    max_num = max(max_num, int(name))
-        except OSError:
-            pass
-        return str(max_num + 1)
 
     def _load_profiles(self):
         self.profile_combo.blockSignals(True)
@@ -245,7 +228,7 @@ class ScanPage(QWidget):
                 )
                 return
             if len(devices) == 1:
-                self.scanner_name = devices[0].name
+                chosen = devices[0].name
             else:
                 from PySide6.QtWidgets import QInputDialog
                 names = [d.name for d in devices]
@@ -254,17 +237,31 @@ class ScanPage(QWidget):
                 )
                 if not ok:
                     return
-                self.scanner_name = chosen
+
+            self.scanner_type = "twain"
+            self.scanner_name = chosen
 
             self.scanner_label.setText(self.scanner_name)
             self.log_text.appendPlainText(f"Выбран сканер: {self.scanner_name}")
         except Exception as e:
             QMessageBox.critical(self, "Ошибка", str(e))
 
+    def _select_folder_source(self):
+        folder = QFileDialog.getExistingDirectory(self, "Выберите папку с изображениями")
+        if folder:
+            self.scanner_name = folder
+            self.scanner_label.setText(f"Папка: {folder}")
+            self.scanner_type = "folder" 
+            self.log_text.appendPlainText(f"Выбран источник: Папка ({folder})")
+
     def _browse_output(self):
         folder = QFileDialog.getExistingDirectory(self, "Выберите папку для сохранения")
         if folder:
             self.output_edit.setText(folder)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._load_profiles()
 
     def _update_split_options(self):
         mode = self.split_mode_combo.currentText()
@@ -275,7 +272,7 @@ class ScanPage(QWidget):
         return [item.text() for item in self.modes_list.selectedItems()]
 
     def _start_scan(self):
-        if not getattr(self, "scanner_name", None):
+        if not self.scanner_name:
             QMessageBox.warning(self, "Ошибка", "Сначала выберите сканер.")
             return
 
@@ -283,11 +280,16 @@ class ScanPage(QWidget):
         if not output_folder:
             QMessageBox.warning(self, "Ошибка", "Укажите папку для сохранения.")
             return
+
+        service = get_scan_service()
+        
         try:
-            os.makedirs(output_folder, exist_ok=True)
+            service.ensure_folder_exists(output_folder)
         except Exception as e:
             QMessageBox.critical(self, "Ошибка", f"Не удалось создать папку: {e}")
             return
+
+        base_filename = service.get_next_base_filename(output_folder)
 
         profile_name = self.profile_combo.currentData()
         profile = None
@@ -297,12 +299,10 @@ class ScanPage(QWidget):
                     profile = p
                     break
 
-        base_filename = self._get_next_base_filename(output_folder)
-
         mode = self.split_mode_combo.currentText()
         split_by_barcode = False
         split_by_count = None
-        barcode_modes: list = []
+        barcode_modes = []
 
         if mode == "По штрих-кодам":
             split_by_barcode = True
@@ -320,6 +320,7 @@ class ScanPage(QWidget):
 
         self.thread = QThread()
         self.worker = ScanWorker(
+            source_type=self.scanner_type,
             scanner_name=self.scanner_name,
             output_folder=output_folder,
             base_filename=base_filename,
@@ -341,50 +342,19 @@ class ScanPage(QWidget):
     def _on_log(self, message: str):
         self.log_text.appendPlainText(message)
 
-    def _build_batch_from_files(self, files: list) -> Batch:
-        groups: dict = {}
-        for f in files:
-            p = Path(f)
-            groups.setdefault(str(p.parent), []).append(p)
-
-        documents = []
-        for folder in sorted(groups.keys()):
-            paths = sorted(groups[folder])
-            pages = []
-            for idx, path in enumerate(paths, start=1):
-                try:
-                    img = Image.open(path)
-                    img.load()
-                except Exception as e:
-                    print(f"[ScanPage] не удалось открыть {path}: {e}")
-                    continue
-                pages.append(Page(page_number=idx, image=img))
-            if not pages:
-                continue
-            doc_name = Path(folder).name or "Документ"
-            documents.append(Document(name=doc_name, pages=pages))
-
-        batch_name = Path(files[0]).parent.parent.name if files else "scan"
-        return Batch(name=batch_name, documents=documents)
-
-    def _show_preview(self, files: list):
-        if self.preview_widget is None or not files:
-            return
-        try:
-            batch = self._build_batch_from_files(files)
-            self.preview_widget.display_batch(batch)
-            self.preview_widget.setVisible(True)
-        except Exception as e:
-            print(f"[ScanPage] ошибка предпросмотра: {e}")
-
-    def _on_finished(self, files: list):
+    def _on_finished(self, batch):
         self.progress_bar.setVisible(False)
         self.scan_btn.setEnabled(True)
-        if files:
-            self.log_text.appendPlainText(f"Готово. Создано файлов: {len(files)}")
-            for f in files:
-                self.log_text.appendPlainText(f"  {f}")
-            self._show_preview(files)
+        
+        if batch:
+            total_docs = len(batch.documents)
+            total_pages = sum(len(doc.pages) for doc in batch.documents)
+            
+            self.log_text.appendPlainText(f"Готово. Создано документов: {total_docs}, страниц: {total_pages}")
+            
+            if self.preview_widget:
+                self.preview_widget.display_batch(batch)
+                self.preview_widget.setVisible(True)
         else:
             self.log_text.appendPlainText("Ничего не создано.")
         if self.thread:

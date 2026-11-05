@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 from ..exceptions import ScannerNotOpenError
-from ..models import ScannedPage, ScannerInfo
+from ..scanning_models import ScannedPage, ScannerInfo, ScanRequest
 from .base import BaseScanner
 
 SUPPORTED_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
@@ -20,7 +20,7 @@ class FolderScanner(BaseScanner):
     def open(self, device_name: str | None = None) -> None:
         self._opened = True
 
-    def acquire(self, show_ui: bool = True) -> Iterator[ScannedPage]:
+    def acquire(self, show_ui: bool = True, request: ScanRequest | None = None) -> Iterator[ScannedPage]:
         if not self._opened:
             raise ScannerNotOpenError("Folder-сканер не открыт.")
 

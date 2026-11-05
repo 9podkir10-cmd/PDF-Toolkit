@@ -2,14 +2,8 @@ import os
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMenu,
-    QPushButton,
-    QWidget,
-)
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QWidget
+
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "title_bar"))
@@ -19,7 +13,7 @@ ICON_MAXIMIZE = os.path.join(ICON_DIR, "Maximize.svg")
 ICON_RESTORE  = os.path.join(ICON_DIR, "Restore.svg")
 ICON_CLOSE    = os.path.join(ICON_DIR, "Close.svg")
 
-class CustomTitleBar(QWidget):
+class TitleBar(QWidget):
     open_file_requested = Signal()
     open_folder_requested = Signal()
     path_submitted = Signal(str) 
@@ -39,7 +33,9 @@ class CustomTitleBar(QWidget):
         # лого
         self.icon_label = QLabel()
         self.title_label = QLabel("PDF-Toolkit")
+        self.icon_label.setPixmap(QIcon(MAIN_ICON).pixmap(14, 14))
         layout.addWidget(self.icon_label)
+        layout.addSpacing(6)  
         layout.addWidget(self.title_label)
         layout.addSpacing(15)
 

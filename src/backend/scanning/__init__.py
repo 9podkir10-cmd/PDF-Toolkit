@@ -4,8 +4,8 @@ from .exceptions import (
     ScannerNotFoundError,
     ScannerNotOpenError,
 )
-from .models import ScannedPage, ScannerInfo, ScanRequest, ScanResult
-from .service import ScanService
+from .scanning_models import ScannedPage, ScannerInfo, ScanRequest, ScanResult
+from .scanning_service import ScanService
 
 __all__ = [
     "ScanCancelledError",

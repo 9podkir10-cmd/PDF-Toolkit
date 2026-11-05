@@ -4,7 +4,7 @@ from io import BytesIO
 from PIL import Image
 
 from ..exceptions import ScannerNotFoundError, ScannerNotOpenError
-from ..models import ScannedPage, ScannerInfo, ScanRequest
+from ..scanning_models import ScannedPage, ScannerInfo, ScanRequest
 from .base import BaseScanner
 
 try:

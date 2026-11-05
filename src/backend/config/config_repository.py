@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from .models import Config
+from .config_models import Config
 
 
 class ConfigRepository:
