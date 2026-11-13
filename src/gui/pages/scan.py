@@ -1,8 +1,21 @@
 from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, 
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, 
-    QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QVBoxLayout, QWidget
+    QComboBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
 )
 
 from backend.config import get_config_service
@@ -192,7 +205,7 @@ class ScanPage(QWidget):
         right_layout.setSpacing(5)
 
         try:
-            from gui.widgets.viewer_for_scan import BatchPreviewWidget
+            from gui.pages.viewer.widgets.viewer_for_scan import BatchPreviewWidget
             self.preview_widget = BatchPreviewWidget()
             right_layout.addWidget(self.preview_widget)
         except ImportError as e:

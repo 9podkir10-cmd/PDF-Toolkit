@@ -1,12 +1,10 @@
 import os
-from pathlib import Path
 
 import pymupdf
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QComboBox,
     QGraphicsPixmapItem,
     QGraphicsScene,
     QGraphicsView,
@@ -21,7 +19,7 @@ from PySide6.QtWidgets import (
 from backend.constants import RENDER_DPI
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons"))
+ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "..", "..", "assets", "icons"))
 ICON_LEFT = os.path.join(ICONS_DIR, "arrows/left_arrow.svg")
 ICON_RIGHT = os.path.join(ICONS_DIR, "arrows/right_arrow.svg")
 ICON_MINUS = os.path.join(ICONS_DIR, "pdf_viewer/minus.svg")
@@ -99,18 +97,33 @@ class BasePDFGraphicsView(QGraphicsView):
             self.doc = None
         self.update()
 
-    def wheelEvent(self, event):
-        factor = 1.25 if event.angleDelta().y() > 0 else 0.8
+    def _zoom_limit(self, factor: float):
+        current_scale = self.transform().m11()
+        MIN_ZOOM = 0.1
+        MAX_ZOOM = 10.0
+        if factor > 1.0 and (current_scale * factor) > MAX_ZOOM:
+            return
+        if factor < 1.0 and (current_scale * factor) < MIN_ZOOM:
+            return
         self.scale(factor, factor)
 
+    def zoom_in(self):
+        self._zoom_limit(1.25)
+
+    def zoom_out(self):
+        self._zoom_limit(0.8)
+
+    def wheelEvent(self, event):
+        zoom_in = event.angleDelta().y() > 0
+        factor = 1.25 if zoom_in else 0.8
+        self._zoom_limit(factor)
+        
     def set_mode(self, mode: str):
         self.mode = mode
         if mode == "hand":
             self.setDragMode(QGraphicsView.ScrollHandDrag)
         else:
             self.setDragMode(QGraphicsView.NoDrag)
-
-
 
     def set_tool(self, tool):
         if hasattr(self, 'current_tool') and self.current_tool:
@@ -120,7 +133,7 @@ class BasePDFGraphicsView(QGraphicsView):
 
     def mousePressEvent(self, event):
         if hasattr(self, 'current_tool') and self.current_tool.mouse_press(event):
-            return # Инструмент обработал событие, не передаем дальше
+            return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -187,11 +200,6 @@ class BasePDFViewer(QWidget):
         self.btn_zoom_out.setIcon(QIcon(ICON_MINUS))
         self.btn_zoom_out.setFixedSize(28, 28)
         
-        self.zoom_combo = QComboBox()
-        self.zoom_combo.setFixedWidth(80)
-        self.zoom_combo.addItems(["50%", "75%", "100%", "125%", "150%", "Fit Page"])
-        self.zoom_combo.setCurrentText("Fit Page")
-
         self.btn_zoom_in = QPushButton()
         self.btn_zoom_in.setIcon(QIcon(ICON_PLUS))
         self.btn_zoom_in.setFixedSize(28, 28)
@@ -202,7 +210,6 @@ class BasePDFViewer(QWidget):
         self.btn_fit_page.setToolTip("Fit to Page")
 
         toolbar_layout.addWidget(self.btn_zoom_out)
-        toolbar_layout.addWidget(self.zoom_combo)
         toolbar_layout.addWidget(self.btn_zoom_in)
         toolbar_layout.addWidget(self.btn_fit_page)
 
@@ -212,7 +219,6 @@ class BasePDFViewer(QWidget):
         self.btn_hand.setIcon(QIcon(ICON_HAND))
         self.btn_hand.setFixedSize(28, 28)
         self.btn_hand.setCheckable(True)
-        self.btn_hand.setChecked(True)
         
         self.btn_select = QPushButton()
         self.btn_select.setIcon(QIcon(ICON_CURSOR))
@@ -241,7 +247,6 @@ class BasePDFViewer(QWidget):
         self.btn_zoom_in.clicked.connect(self._zoom_in)
         self.btn_zoom_out.clicked.connect(self._zoom_out)
         self.btn_fit_page.clicked.connect(self._fit_page)
-        self.zoom_combo.currentTextChanged.connect(self._zoom_combo_changed)
         
         self.btn_group.idClicked.connect(self._on_toolbar_button_clicked)
         
@@ -272,31 +277,15 @@ class BasePDFViewer(QWidget):
         self.btn_prev_page.setEnabled(current > 1)
         self.btn_next_page.setEnabled(current < total)
 
-    # --- зум ---
+    # --- zoom ---
     def _zoom_in(self):
-        self.view.scale(1.25, 1.25)
-        self.zoom_combo.setCurrentText("Custom")
+        self.view.zoom_in()
 
     def _zoom_out(self):
-        self.view.scale(0.8, 0.8)
-        self.zoom_combo.setCurrentText("Custom")
+        self.view.zoom_out()
 
     def _fit_page(self):
         self.view.fitInView(self.view.scene.sceneRect(), Qt.KeepAspectRatio)
-        self.zoom_combo.setCurrentText("Fit Page")
-
-    def _zoom_combo_changed(self, text):
-        if text == "Fit Page":
-            self._fit_page()
-        elif text == "Custom":
-            pass
-        else:
-            try:
-                factor = int(text.replace("%", "")) / 100.0
-                self.view.resetTransform()
-                self.view.scale(factor, factor)
-            except ValueError:
-                pass
 
     # --- Режимы ---
     def _on_toolbar_button_clicked(self, button_id: int):

@@ -8,7 +8,7 @@ from PIL import Image, ImageEnhance
 
 from backend.config import get_config_service
 from backend.constants import OCR_DPI
-from backend.indexing.models import RecognizedZone, Region
+from backend.indexing.indexing_models import RecognizedZone, Region
 from backend.indexing.storage import OcrToStorage
 
 

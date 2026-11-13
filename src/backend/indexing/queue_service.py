@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from backend.manifest import get_manifest_service
 
 
@@ -42,6 +43,10 @@ class PDFQueueService:
         record = manifest_service.get_record(next_id)
         if record:
             next_pdf_path = Path(session.manifest_path).parent / record.filename
+            
+            session.pdf_path = str(next_pdf_path)
+            session.zones = []  
+            
             return next_pdf_path, False
         else:
             print(f"⚠️ Запись с ID {next_id} не найдена в манифесте")

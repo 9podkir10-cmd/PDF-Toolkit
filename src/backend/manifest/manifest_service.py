@@ -1,7 +1,7 @@
 import datetime
 from uuid import uuid4
 
-from .models import (
+from .manifest_models import (
     DeduplicationInfo,
     FileRecord,
     Manifest,
@@ -9,7 +9,7 @@ from .models import (
     SourceConfig,
     Statistics,
 )
-from .repository import ManifestRepository
+from .manifest_repository import ManifestRepository
 
 
 class ManifestService:

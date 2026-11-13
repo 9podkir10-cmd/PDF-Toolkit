@@ -2,9 +2,16 @@ from PIL import Image
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
-    QGridLayout, QInputDialog, QLabel, QMenu, 
-    QMessageBox, QScrollArea, QVBoxLayout, QWidget
+    QGridLayout,
+    QInputDialog,
+    QLabel,
+    QMenu,
+    QMessageBox,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
+
 from backend.scanning.scanning_models import Batch, Page
 
 
@@ -27,8 +34,8 @@ class ThumbnailWidget(QLabel):
         super().__init__(parent)
         self.page, self.doc_index, self.batch = page, doc_index, batch
         
-        self.setObjectName("scanThumbnail") # ID для QSS
-        self.setFixedSize(140, 180) # Чуть шире и выше
+        self.setObjectName("scanThumbnail")
+        self.setFixedSize(140, 180)
         self.setAlignment(Qt.AlignCenter)
         self.setToolTip(f"Стр. {page.page_number}")
         

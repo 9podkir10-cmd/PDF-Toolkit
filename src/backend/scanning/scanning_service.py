@@ -1,12 +1,13 @@
 import shutil
 from pathlib import Path
+
 from PIL import Image
 
 from .drivers.base import BaseScanner
 from .drivers.folder import FolderScanner
 from .drivers.twain import TwainScanner
 from .exceptions import ScannerNotFoundError
-from .scanning_models import ScannerInfo, ScanRequest, Batch, Document, Page
+from .scanning_models import Batch, Document, Page, ScannerInfo, ScanRequest
 
 
 class ScanService:

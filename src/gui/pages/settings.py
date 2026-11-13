@@ -1,13 +1,27 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
-    QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, 
-    QListWidget, QMessageBox, QPushButton, QSizePolicy, QSpinBox, 
-    QVBoxLayout, QWidget
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
 )
 
 from backend.config import get_config_service
 from backend.constants import SCAN_DPI
+
 
 class SettingsPage(QWidget):
     templates_changed = Signal() 

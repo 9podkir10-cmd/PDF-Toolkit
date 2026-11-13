@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from backend.indexing.models import Region
+from backend.indexing.indexing_models import Region
 
 
 class Storage:

@@ -1,5 +1,6 @@
 from PySide6.QtGui import QMouseEvent
 
+
 class BaseTool:
     def __init__(self, view):
         self.view = view

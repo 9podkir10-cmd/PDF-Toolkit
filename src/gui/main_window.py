@@ -1,13 +1,28 @@
 import os
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMainWindow, QSplitter, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QMainWindow,
+    QSplitter,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
-from .bars.right_sidebar import RightSidebar
-from .bars.primary_sidebar import PrimarySidebar
 from .bars.activity_bar import ActivityBar
+from .bars.primary_sidebar import PrimarySidebar
+from .bars.right_sidebar import RightSidebar
 from .bars.title_bar import TitleBar
-from .pages import (DashboardPage, ExportPage, ScanPage, SettingsPage, SplitPage, ViewerPage)
+from .pages import (
+    DashboardPage,
+    ExportPage,
+    ScanPage,
+    SettingsPage,
+    SplitPage,
+    ViewerPage,
+)
 
 
 class MainWindow(QMainWindow):
@@ -21,13 +36,15 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._connect_signals()
         self._update_sidebar_visibility(self.stack.currentIndex())
+        self._on_tab_changed(0)
 
     def _connect_signals(self):
         self.title_bar.open_file_requested.connect(self._open_file_dialog)
         self.title_bar.open_folder_requested.connect(self._open_folder_dialog)
         self.title_bar.path_submitted.connect(self._handle_global_path)
         self.secondary_sidebar.file_double_clicked.connect(self._handle_global_path)
-        self.right_sidebar.tab_changed.connect(self.viewer_page.set_mode)
+        self.right_sidebar.tab_changed.connect(self._on_tab_changed)
+        self.viewer_page.path_changed.connect(self._update_ui_path) 
         self.settings_page.templates_changed.connect(self.viewer_page.update_templates_combo)
 
     def _build_ui(self):
@@ -70,10 +87,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.settings_page)    # 5
         
         self.right_sidebar = RightSidebar()
-        self.viewer_page.bind_tools_panel(self.right_sidebar.index_panel)
-        self.right_sidebar.tab_changed.connect(self.viewer_page.set_mode)
-
-        
+       
         self.splitter = QSplitter(Qt.Horizontal)
         
         # 1. Левый второй сайдбар (Explorer)
@@ -125,9 +139,8 @@ class MainWindow(QMainWindow):
         if os.path.isfile(path):
             if hasattr(current_page, "open_file"):
                 current_page.open_file(path)
-        elif os.path.isdir(path):
-            if hasattr(current_page, "open_folder"):
-                current_page.open_folder(path)
+        elif os.path.isdir(path) and hasattr(current_page, "open_folder"):
+            current_page.open_folder(path)
 
     def _on_splitter_moved(self, _, index: int):
         sizes = self.splitter.sizes()
@@ -154,9 +167,16 @@ class MainWindow(QMainWindow):
         self.secondary_sidebar.set_root_path(path)
 
     def _switch_page(self, index: int):
+        if self.stack.currentIndex() == index: return
         self.stack.setCurrentIndex(index)
         self.secondary_sidebar.setCurrentIndex(index)
         self._update_sidebar_visibility(index)
         
         if self.current_path:
             self._handle_global_path(self.current_path)
+            
+    def _on_tab_changed(self, index: int):
+        self.viewer_page.set_mode(index)
+        panel = self.viewer_page.get_current_panel()
+        self.right_sidebar.set_active_panel(panel)
+        if index == 1: self.viewer_page.update_templates_combo()

@@ -4,9 +4,6 @@ from PySide6.QtCore import QSize, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QStackedWidget, QTabBar, QVBoxLayout, QWidget
 
-from gui.panels.index import IndexToolsPanel
-from gui.panels.read import ReadToolsPanel
-
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "right_sidebar"))
 ICON_INDEX = os.path.join(ICON_DIR, "index.svg")
@@ -39,14 +36,15 @@ class RightSidebar(QWidget):
         layout.addWidget(self.tabs)
 
         self.stack = QStackedWidget()
-        
-        self.read_panel = ReadToolsPanel()
-        self.index_panel = IndexToolsPanel()
-        
-        self.stack.addWidget(self.read_panel)
-        self.stack.addWidget(self.index_panel)
-        
         layout.addWidget(self.stack, 1)
 
-        self.tabs.currentChanged.connect(self.stack.setCurrentIndex)
         self.tabs.currentChanged.connect(self.tab_changed.emit)
+        
+    def set_active_panel(self, panel):
+        if not panel:
+            return
+            
+        if self.stack.indexOf(panel) == -1:
+            self.stack.addWidget(panel)
+            
+        self.stack.setCurrentWidget(panel)

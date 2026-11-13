@@ -3,30 +3,33 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QDialog, QHBoxLayout, QLabel, QMessageBox,
-    QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
 
-from backend.config import get_config_service
-from backend.indexing.models import OCRSession, RecognizedZone, Region
-from backend.indexing.indexing_service import IndexingService
-from backend.structure import preview_structure, structure_pdfs
-from gui.widgets.pdf_viewer import BasePDFViewer
-from gui.widgets.viewer_controller import ViewerController
+from gui.pages.viewer.widgets.pdf_viewer import BasePDFViewer
+
+from .index_mode.index_controller import IndexModeController
+from .read_mode.read_controller import ReadModeController
+
 
 class OCRTask(QThread):
     finished = Signal(list)  # list[RecognizedZone]
     error = Signal(str)
 
-    def __init__(self, indexing_service: IndexingService, pdf_path: str, regions: list[Region]):
+    def __init__(self, indexing_service):
         super().__init__()
-        self.indexing_service = indexing_service
-        self.pdf_path = pdf_path
-        self.regions = regions
+        self.indexing_service = indexing_service 
 
     def run(self):
         try:
-            results = self.indexing_service.process_ocr(self.pdf_path, self.regions)
+            results = self.indexing_service.process_ocr()
             self.finished.emit(results)
         except Exception as e:
             self.error.emit(str(e))
@@ -38,12 +41,8 @@ class ViewerPage(QWidget):
     def __init__(self):
         super().__init__()
         self.current_path = ""
-        self.session = OCRSession() 
         self._ocr_thread = None
-        self.tools_panel = None
-
-        self.indexing_service = IndexingService()
-        self.config_service = get_config_service()
+        self.current_mode = None
 
         self._build_ui()
         self._connect_signals()
@@ -53,28 +52,47 @@ class ViewerPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         
         self.viewer = BasePDFViewer()       
-        self.viewer_controller = ViewerController(self.viewer)
+        
+        self.read_mode = ReadModeController(self.viewer)
+        self.index_mode = IndexModeController(self.viewer)
         
         layout.addWidget(self.viewer)
 
-    def bind_tools_panel(self, panel):
-        self.tools_panel = panel
-        self.tools_panel.ocr_requested.connect(self._run_ocr)
-        self.tools_panel.clear_requested.connect(self._undo_selection)
-        self.tools_panel.apply_requested.connect(self._apply_action)
-        self.tools_panel.template_changed.connect(self._on_template_changed)
-        self.update_templates_combo()
-
     def set_mode(self, index: int):
-        if index == 0:
-            self.viewer_controller.set_mode("read")
-        else:
-            self.viewer_controller.set_mode("index")
+        if self.current_mode:
+            self.current_mode.deactivate()
+            
+        self.viewer.btn_select.setChecked(True)
 
+        if index == 0:
+            self.current_mode = self.read_mode
+        else:
+            self.current_mode = self.index_mode
+            
+        self.current_mode.activate()
+
+    def get_current_panel(self):
+        if self.current_mode:
+            return self.current_mode.get_panel()
+        return None
+    
+    def _on_toolbar_mode_changed(self, button_id: int):
+        if self.current_mode == self.index_mode:
+            self.index_mode.on_toolbar_mode_changed(button_id)
+
+        elif self.current_mode == self.read_mode:
+            self.read_mode.on_toolbar_mode_changed(button_id)
+    
     def _connect_signals(self):
-        self.viewer_controller.index_tool.region_drawn.connect(self._on_rect_selected)
-        self.viewer_controller.index_tool.lock_toggled.connect(self._on_lock_toggled)      
+        self.index_mode.region_drawn.connect(self._on_rect_selected)
+        self.index_mode.lock_toggled.connect(self._on_lock_toggled)
+        self.index_mode.ocr_requested.connect(self._run_ocr)
+        self.index_mode.clear_requested.connect(self._undo_selection)
+        self.index_mode.apply_requested.connect(self._apply_action)
+        self.index_mode.template_changed.connect(self._on_template_changed)
+        
         self.viewer.view.page_changed.connect(self._update_view_rects)
+        self.viewer.toolbar_mode_changed.connect(self._on_toolbar_mode_changed)
 
         self.apply_shortcut = QShortcut(QKeySequence("Return"), self)
         self.apply_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -90,54 +108,47 @@ class ViewerPage(QWidget):
 
     # ---------- Навигация и загрузка ----------
     def open_file(self, file_path: str):
-        if self.session.input_mode == "file" and self.session.pdf_path == file_path: return
+        if self.index_mode.indexing_service.get_pdf_path() == file_path: return
         self.current_path = file_path
         self._on_path_changed(file_path)
 
     def open_folder(self, folder_path: str):
-        if not folder_path:
-            return
-
-        if self.session.input_mode == "folder" and self.session.manifest_path:
-            current_folder = str(Path(self.session.manifest_path).parent)
-            if current_folder == folder_path:
+        if not folder_path: return
+        if self.index_mode.indexing_service.is_folder_mode() and self.index_mode.indexing_service.get_manifest_path():
+            if str(Path(self.index_mode.indexing_service.get_manifest_path()).parent) == folder_path:
                 return
 
         try:
-            self.session, normalized_path = self.indexing_service.open_folder(folder_path)
-        except (RuntimeError, FileNotFoundError, ValueError) as e:
+            normalized_path = self.index_mode.indexing_service.open_folder(folder_path)
+        except Exception as e:
             QMessageBox.critical(self, "Ошибка", str(e))
             return
 
         self.current_path = normalized_path
         self.path_changed.emit(normalized_path)
-        self._load_pdf(self.session.pdf_path)
+        self._load_pdf(self.index_mode.indexing_service.get_pdf_path())
 
     def _load_pdf(self, pdf_path):
-        if not pdf_path: return
-        if self.session.pdf_path == pdf_path and self.session.zones: return 
-        self.session.pdf_path = pdf_path
-        self.session.zones = []
+        if not pdf_path: 
+            return
+            
+        self.index_mode.index_tool.clear_rects()
+
         self.viewer.load_pdf(pdf_path)
 
-        if self.tools_panel:
-            self.tools_panel.set_zones_count(0)
-            self.tools_panel.set_result_text(f"PDF загружен:\n{pdf_path}")
-            self.tools_panel.set_filename(Path(pdf_path).stem)
-            self.tools_panel.ocr_button.setEnabled(False)
+        if self.index_mode.panel:
+            self.index_mode.panel.set_zones_count(0)
+            self.index_mode.panel.set_result_text(f"PDF загружен:\n{pdf_path}")
+            self.index_mode.panel.set_filename(Path(pdf_path).stem)
+            self.index_mode.panel.ocr_button.setEnabled(False)
 
-        self._update_view_rects()
-
-        if self.session.locked and self.session.locked_zones:
-            self.session.zones.clear()
+        if self.index_mode.indexing_service.is_locked() and self.index_mode.indexing_service.get_locked_zones():
             current_page = self.viewer.current_page() + 1 
-            for r in self.session.locked_zones:
-                new_region = Region(page=current_page, x=r.x, y=r.y, w=r.w, h=r.h)
-                self.session.zones.append(RecognizedZone(region=new_region))
+            self.index_mode.indexing_service.restore_locked_zones(current_page)
             
             self._update_view_rects()
-            if self.tools_panel:
-                self.tools_panel.set_zones_count(len(self.session.zones))
+            if self.index_mode.panel:
+                self.index_mode.panel.set_zones_count(self.index_mode.indexing_service.get_zones_count())
             self._run_ocr()
 
     def _on_path_changed(self, path: str):
@@ -145,155 +156,141 @@ class ViewerPage(QWidget):
         p = Path(path)
 
         if p.is_file():
-            if self.session.input_mode == "file" and self.session.pdf_path == str(p): return
-            self.session = self.indexing_service.open_file(path)
+            if self.index_mode.indexing_service.get_pdf_path() == str(p): return
+            self.index_mode.indexing_service.open_file(path)
 
-            if not self.session.record_id and self.tools_panel:
-                self.tools_panel.set_result_text(
+            if not self.index_mode.indexing_service.get_manifest_path() and self.index_mode.panel:
+                self.index_mode.panel.set_result_text(
                     f"Запись для файла {p.name} не найдена в манифесте.\n"
                     "Переименование и обновление манифеста будут недоступны."
                 )
             
-            self._load_pdf(self.session.pdf_path)
+            self._load_pdf(self.index_mode.indexing_service.get_pdf_path())
             return
 
         if p.is_dir():
             self.open_folder(str(p))
 
     # ---------- Выделение областей ----------
-    def _on_rect_selected(self, region: Region):
-        self.session.zones.append(RecognizedZone(region=region))
-        count = len(self.session.zones)
+    def _on_rect_selected(self, region):
+        count = self.index_mode.indexing_service.add_zone(region)
         
-        if self.tools_panel:
-            self.tools_panel.set_zones_count(count)
-            self.tools_panel.append_result_text(f"zone{count-1}: {region}")
+        if self.index_mode.panel:
+            self.index_mode.panel.set_zones_count(count)
+            self.index_mode.panel.append_result_text(f"zone{count-1}: {region}")
             
         self._update_view_rects()
         
-        if self.tools_panel and self.tools_panel.is_auto_ocr_checked():
+        if self.index_mode.panel and self.index_mode.panel.is_auto_ocr_checked():
             self._run_ocr()
 
     def _undo_selection(self):
-        if not self.session.zones: return
-        self.viewer_controller.index_tool.remove_last_rect()
-        self.session.zones.pop()
+        count = self.index_mode.indexing_service.remove_last_zone()
         
-        if self.tools_panel:
-            self.tools_panel.set_zones_count(len(self.session.zones))
+        if self.index_mode.panel:
+            self.index_mode.panel.set_zones_count(count)
         self._refresh_result_text()
         self._update_view_rects()
         
     def _on_lock_toggled(self, locked):
-        self.session.locked = locked
-        if locked:
-            self.session.locked_zones = [z.region for z in self.session.zones]
-        else:
-            self.session.locked_zones = []
+        self.index_mode.indexing_service.set_locked(locked)
+        if not locked:
             self.viewer.view.setFocus()
             
     def _update_view_rects(self):
         if not hasattr(self, 'viewer') or not self.viewer: return
-        current_page = self.viewer.current_page()
-        filtered_regions = [z.region for z in self.session.zones if z.region.page == current_page + 1]
-        self.viewer_controller.index_tool.set_rects(filtered_regions)
+        current_page = self.viewer.current_page() + 1
+        regions = self.index_mode.indexing_service.get_zones_for_page(current_page)
+        self.index_mode.index_tool.set_rects(regions)
 
     def _refresh_result_text(self):
-        if not self.tools_panel: return
-        self.tools_panel.set_result_text("")
-        for idx, zone in enumerate(self.session.zones):
-            display_text = zone.text if zone.text else zone.region
-            self.tools_panel.append_result_text(f"{{zone{idx}}} {display_text}")
+        if not self.index_mode.panel: return
+        self.index_mode.panel.set_result_text("")
+        for text in self.index_mode.indexing_service.get_zones_text_for_ui():
+            self.index_mode.panel.append_result_text(text)
 
     # ---------- OCR ----------
     def _run_ocr(self):
         if self._ocr_thread and self._ocr_thread.isRunning(): return
-        if not self.session.pdf_path or not self.session.zones:
+        if not self.index_mode.indexing_service.get_pdf_path() or self.index_mode.indexing_service.get_zones_count() == 0:
             QMessageBox.warning(self, "Ошибка", "Не выбран PDF или не выделена область.")
             return
 
-        config = self.config_service.get_config()
-        self.indexing_service.enable_storage(
-            enabled=config.ocr_storage_enabled, 
+        enabled = self.index_mode.indexing_service.is_ocr_storage_enabled()
+        
+        self.index_mode.indexing_service.enable_storage(
+            enabled=enabled, 
             storage_path=Path("ocr_storage")
         )
+        self.index_mode.indexing_service.reload_ocr_config()
         
-        self.indexing_service.reload_ocr_config()
-        
-        regions = [z.region for z in self.session.zones]
-        
-        self._ocr_thread = OCRTask(self.indexing_service, self.session.pdf_path, regions)
+        self._ocr_thread = OCRTask(self.index_mode.indexing_service)
         self._ocr_thread.finished.connect(self._on_ocr_finished)
         self._ocr_thread.error.connect(self._on_ocr_error)
         
-        if self.tools_panel:
-            self.tools_panel.set_ocr_running(True)
+        if self.index_mode.panel:
+            self.index_mode.panel.set_ocr_running(True)
         
         self._ocr_thread.start()
 
-    def _on_ocr_finished(self, results: list[RecognizedZone]):
-        if self.tools_panel:
-            self.tools_panel.set_ocr_running(False)
+    def _on_ocr_finished(self, results):
+        if self.index_mode.panel:
+            self.index_mode.panel.set_ocr_running(False)
             
         if not results: return
 
-        self.session.zones = results
+        self.index_mode.indexing_service.apply_ocr_results(results)
         
-        if self.tools_panel:
-            self.tools_panel.set_result_text("")
-            for idx, zone in enumerate(results):
-                self.tools_panel.append_result_text(f"{{zone{idx}}} {zone.text}")
-            self.tools_panel.set_zones_count(len(results))
+        if self.index_mode.panel:
+            self.index_mode.panel.set_result_text("")
+            for text in self.index_mode.indexing_service.get_zones_text_for_ui():
+                self.index_mode.panel.append_result_text(text)
+            self.index_mode.panel.set_zones_count(self.index_mode.indexing_service.get_zones_count())
 
     def _on_ocr_error(self, message):
-        if self.tools_panel:
-            self.tools_panel.set_ocr_running(False)
+        if self.index_mode.panel:
+            self.index_mode.panel.set_ocr_running(False)
         QMessageBox.critical(self, "Ошибка OCR", message)
 
     # ---------- Применение и шаблоны ----------
     def update_templates_combo(self):
-        self.config_service.reload()  
-        templates = self.config_service.get_templates()
-        selected_idx = self.config_service.get_selected_template_index()
-        if self.tools_panel:
-            self.tools_panel.update_templates(templates, selected_idx)
+        templates = self.index_mode.indexing_service.get_templates()
+        selected_idx = self.index_mode.indexing_service.get_selected_template_index()
+        if self.index_mode.panel:
+            self.index_mode.panel.update_templates(templates, selected_idx)
 
     def _on_template_changed(self, data_idx):
-        self.config_service.set_selected_template_index(data_idx)
+        self.index_mode.indexing_service.set_selected_template_index(data_idx)
 
     def _apply_action(self):
-        if not self.session.pdf_path or not self.tools_panel: 
+        if not self.index_mode.indexing_service.get_pdf_path() or not self.index_mode.panel: 
             return
 
         if hasattr(self.viewer, 'close_document'):
             self.viewer.close_document()
 
-        current_text = self.tools_panel.get_result_text()
-        manual_name = self.tools_panel.get_filename()
+        current_text = self.index_mode.panel.get_result_text()
+        manual_name = self.index_mode.panel.get_filename()
 
-        selected_idx = self.config_service.get_selected_template_index()
+        selected_idx = self.index_mode.indexing_service.get_selected_template_index()
         pattern, structure_pattern = None, None
         if selected_idx >= 0:
-            templates = self.config_service.get_templates()
+            templates = self.index_mode.indexing_service.get_templates()
             if selected_idx < len(templates):
                 pattern = templates[selected_idx].pattern
                 structure_pattern = templates[selected_idx].structure
             else:
-                self.config_service.set_selected_template_index(-1)
-
-        manifest_path = Path(self.session.manifest_path) if self.session.manifest_path else None
+                self.index_mode.indexing_service.set_selected_template_index(-1)
 
         try:
-            next_pdf_path, is_finished = self.indexing_service.apply_action(
-                session=self.session,
+            next_pdf_path, is_finished = self.index_mode.indexing_service.apply_action(
                 current_text=current_text,
                 manual_name=manual_name,
                 template_pattern=pattern,
-                structure_pattern=structure_pattern,
-                manifest_path=manifest_path
+                structure_pattern=structure_pattern
             )
             
-            self.path_changed.emit(self.session.pdf_path)
+            self.path_changed.emit(self.index_mode.indexing_service.get_pdf_path())
             
         except ValueError as e:
             QMessageBox.warning(self, "Внимание", str(e))
@@ -302,7 +299,7 @@ class ViewerPage(QWidget):
             QMessageBox.critical(self, "Ошибка", f"Не удалось применить изменения:\n{e}")
             return
 
-        if self.session.input_mode == "folder":
+        if self.index_mode.indexing_service.is_folder_mode():
             if not is_finished and next_pdf_path:
                 self._load_pdf(str(next_pdf_path))
             else:
@@ -325,7 +322,7 @@ class ViewerPage(QWidget):
         layout.addWidget(text_edit)
 
         try:
-            tree = preview_structure(Path(folder_path))
+            tree = self.index_mode.indexing_service.get_structure_preview(folder_path)
             text_edit.setPlainText(tree)
         except Exception as e:
             text_edit.setPlainText(f"Ошибка получения структуры: {e!s}")
@@ -341,8 +338,8 @@ class ViewerPage(QWidget):
 
         if dialog.exec() == QDialog.Accepted:
             try:
-                pending_ids = self.session.queue_ids
-                res = structure_pdfs(Path(folder_path), pending_ids)
+                pending_ids = self.index_mode.indexing_service.get_queue_ids() 
+                res = self.index_mode.indexing_service.apply_structure(folder_path, pending_ids)
                 if "error" in res:
                     QMessageBox.critical(self, "Ошибка структуризации", res["error"])
                 else:
@@ -359,17 +356,17 @@ class ViewerPage(QWidget):
         QMessageBox.information(self, "Готово", "Все PDF обработаны")            
 
     def _reset_state(self):
-        self.session = OCRSession()
+        self.index_mode.indexing_service.reset()
         self.current_path = ""
         self.path_changed.emit("")
 
         if hasattr(self.viewer, "close_document"): 
             self.viewer.close_document()
 
-        self.viewer_controller.index_tool.clear_rects()
+        self.index_mode.index_tool.clear_rects()
         
-        if self.tools_panel:
-            self.tools_panel.set_result_text("")
-            self.tools_panel.set_zones_count(0)
-            self.tools_panel.set_filename("")
-            self.tools_panel.ocr_button.setEnabled(False)
+        if self.index_mode.panel:
+            self.index_mode.panel.set_result_text("")
+            self.index_mode.panel.set_zones_count(0)
+            self.index_mode.panel.set_filename("")
+            self.index_mode.panel.ocr_button.setEnabled(False)

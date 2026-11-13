@@ -1,8 +1,11 @@
 from PySide6.QtCore import QObject, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPen
 from PySide6.QtWidgets import QGraphicsRectItem, QGraphicsView, QRubberBand
-from .base_tool import BaseTool
-from backend.indexing.models import Region
+
+from backend.indexing.indexing_models import Region
+
+from ..widgets.base_tool import BaseTool
+
 
 class IndexTool(BaseTool, QObject):
     region_drawn = Signal(Region)
@@ -25,19 +28,8 @@ class IndexTool(BaseTool, QObject):
     def deactivate(self):
         self.rubber_band.hide()
         self.origin = None
-
-    def set_locked(self, locked: bool):
-        self.is_locked = locked
-        self.lock_toggled.emit(locked)
-        if locked:
-            self.view.setDragMode(QGraphicsView.ScrollHandDrag)
-            self.view.setCursor(Qt.OpenHandCursor)
-        else:
-            self.view.setDragMode(QGraphicsView.NoDrag)
-            self.view.setCursor(Qt.CrossCursor)
-
+        
     def mouse_press(self, event):
-        # Если включен Lock, мы не рисуем, а отдаем управление холсту (скролл)
         if self.is_locked:
             return False
             
@@ -83,7 +75,6 @@ class IndexTool(BaseTool, QObject):
             return True
         return False
 
-    # --- Методы для работы с уже сохраненными рамками ---
     def set_rects(self, regions):
         self.clear_rects()
         scale = self.view.dpi / 72.0

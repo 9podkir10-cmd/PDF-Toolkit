@@ -1,8 +1,8 @@
 import re
 from pathlib import Path
 
+from backend.indexing.queue_service import PDFQueueService
 from backend.manifest import get_manifest_service
-from backend.indexing.queue_service import PDFQueueService 
 
 
 class RenameUpdateRecord:

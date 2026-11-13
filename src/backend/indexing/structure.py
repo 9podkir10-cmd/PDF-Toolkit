@@ -126,7 +126,7 @@ def preview_structure(base_dir: Path) -> str:
 
     def render_tree(node, indent=0):
         lines = []
-        items = sorted([k for k in node.keys() if k != '__files__'])
+        items = sorted([k for k in node if k != '__files__'])
         for i, key in enumerate(items):
             is_last = (i == len(items) - 1)
             prefix = "    " * indent + ("└── " if is_last else "├── ")

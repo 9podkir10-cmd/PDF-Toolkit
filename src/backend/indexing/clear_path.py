@@ -22,7 +22,7 @@ class DirectoryNormalizer:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.max_workers = min(32, (multiprocessing.cpu_count() or 1) + 4)
 
-    def _calculate_file_hash(self, file_path: Path, bytes_count: int = None) -> str:
+    def _calculate_file_hash(self, file_path: Path, bytes_count: int | None = None) -> str:
         hash_sha256 = hashlib.sha256()
         try:
             with open(file_path, "rb") as f:

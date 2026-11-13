@@ -3,6 +3,7 @@ from collections.abc import Iterator
 
 from ..scanning_models import ScannedPage, ScannerInfo, ScanRequest
 
+
 class BaseScanner(ABC):
 
     @abstractmethod

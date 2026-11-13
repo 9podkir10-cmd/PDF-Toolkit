@@ -3,7 +3,7 @@ from .export import ExportPage
 from .scan import ScanPage
 from .settings import SettingsPage
 from .split import SplitPage
-from .viewer import ViewerPage
+from .viewer.viewer import ViewerPage
 
 __all__ = [
     "DashboardPage",

@@ -3,9 +3,9 @@ import os
 from pathlib import Path
 
 from backend.barcodes import process_directory, process_single_pdf_file
-from backend.clear_path import DirectoryNormalizer
 from backend.collect_data import scan_and_export
 from backend.extract_pages import extract_pages, process_all_pdfs
+from backend.indexing.clear_path import DirectoryNormalizer
 
 
 def main():

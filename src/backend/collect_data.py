@@ -5,7 +5,7 @@ import pandas as pd
 import pymupdf
 
 
-def extract_metadata(pdf_path: Path, record_id: int = None) -> dict:
+def extract_metadata(pdf_path: Path, record_id: int | None = None) -> dict:
     with pymupdf.open(pdf_path) as doc:
         pages = len(doc)
     
