@@ -2,27 +2,17 @@ import os
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFileDialog,
-    QHBoxLayout,
-    QMainWindow,
-    QSplitter,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
+    QFileDialog, QHBoxLayout, QMainWindow, QMessageBox,
+    QSplitter, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from .bars.activity_bar import ActivityBar
 from .bars.primary_sidebar import PrimarySidebar
 from .bars.right_sidebar import RightSidebar
 from .bars.title_bar import TitleBar
-from .pages import (
-    DashboardPage,
-    ExportPage,
-    ScanPage,
-    SettingsPage,
-    SplitPage,
-    ViewerPage,
-)
+from .pages import DashboardPage, ScanPage, SettingsPage, ViewerPage
+from .dialogs.export import ExportDialog
+from .dialogs.split import SplitDialog
 
 
 class MainWindow(QMainWindow):
@@ -32,7 +22,6 @@ class MainWindow(QMainWindow):
         self.current_path = ""
         self._left_sidebar_width = 250
         self._right_sidebar_width = 340      
-        self._pages_with_sidebar = {0, 1, 2}
         self._build_ui()
         self._connect_signals()
         self._update_sidebar_visibility(self.stack.currentIndex())
@@ -42,6 +31,9 @@ class MainWindow(QMainWindow):
         self.title_bar.open_file_requested.connect(self._open_file_dialog)
         self.title_bar.open_folder_requested.connect(self._open_folder_dialog)
         self.title_bar.path_submitted.connect(self._handle_global_path)
+        self.title_bar.export_requested.connect(self._open_export_dialog)
+        self.title_bar.split_requested.connect(self._open_split_dialog) 
+        
         self.secondary_sidebar.file_double_clicked.connect(self._handle_global_path)
         self.right_sidebar.tab_changed.connect(self._on_tab_changed)
         self.viewer_page.path_changed.connect(self._update_ui_path) 
@@ -73,18 +65,14 @@ class MainWindow(QMainWindow):
         self.stack.setMinimumWidth(500) 
 
         self.viewer_page = ViewerPage()
-        self.split_page = SplitPage()
-        self.export_page = ExportPage()
         self.scan_page = ScanPage()
         self.dashboard_page = DashboardPage()
         self.settings_page = SettingsPage()
 
         self.stack.addWidget(self.viewer_page)      # 0
-        self.stack.addWidget(self.export_page)      # 1
-        self.stack.addWidget(self.split_page)       # 2
-        self.stack.addWidget(self.scan_page)        # 3
-        self.stack.addWidget(self.dashboard_page)   # 4
-        self.stack.addWidget(self.settings_page)    # 5
+        self.stack.addWidget(self.scan_page)        # 1
+        self.stack.addWidget(self.dashboard_page)   # 2
+        self.stack.addWidget(self.settings_page)    # 3
         
         self.right_sidebar = RightSidebar()
        
@@ -101,7 +89,7 @@ class MainWindow(QMainWindow):
 
         self.splitter.setCollapsible(0, True)
         self.splitter.setCollapsible(2, True)
-        self.splitter.setHandleWidth(1)
+        self.splitter.setHandleWidth(3)
         
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
@@ -114,11 +102,9 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(bottom_widget, 1)
 
         self.sidebar.viewer_clicked.connect(lambda: self._switch_page(0))
-        self.sidebar.export_clicked.connect(lambda: self._switch_page(1))
-        self.sidebar.split_clicked.connect(lambda: self._switch_page(2))
-        self.sidebar.scan_clicked.connect(lambda: self._switch_page(3))
-        self.sidebar.dashboard_clicked.connect(lambda: self._switch_page(4))
-        self.sidebar.settings_clicked.connect(lambda: self._switch_page(5))
+        self.sidebar.scan_clicked.connect(lambda: self._switch_page(1))
+        self.sidebar.dashboard_clicked.connect(lambda: self._switch_page(2))
+        self.sidebar.settings_clicked.connect(lambda: self._switch_page(3))
 
     def _open_file_dialog(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Open File", "", "All Files (*.*)")
@@ -129,6 +115,22 @@ class MainWindow(QMainWindow):
         folder_path = QFileDialog.getExistingDirectory(self, "Open Folder")
         if folder_path:
             self._handle_global_path(folder_path)
+
+    def _open_export_dialog(self):
+        if not self.current_path:
+            QMessageBox.warning(self, "Нет файла", "Сначала откройте файл или папку.")
+            return
+            
+        dialog = ExportDialog(self.current_path, self)
+        dialog.exec()
+
+    def _open_split_dialog(self):
+        if not self.current_path:
+            QMessageBox.warning(self, "Нет файла", "Сначала откройте файл или папку.")
+            return
+            
+        dialog = SplitDialog(self.current_path, self)
+        dialog.exec()
 
     def _handle_global_path(self, path: str):
         self.current_path = path
@@ -148,12 +150,14 @@ class MainWindow(QMainWindow):
         elif index == 2: self._right_sidebar_width = sizes[2]
                 
     def _update_sidebar_visibility(self, index: int):
-        needs_sidebar = index in self._pages_with_sidebar
+        current_page = self.stack.widget(index)
+        
+        needs_sidebar = getattr(current_page, 'needs_sidebars', False)
         
         if needs_sidebar:
             self.secondary_sidebar.show()
             self.right_sidebar.show()
-            self.splitter.setHandleWidth(1)
+            self.splitter.setHandleWidth(3)
             self.splitter.setSizes([self._left_sidebar_width, 9999, self._right_sidebar_width])
         else:
             self.secondary_sidebar.hide()

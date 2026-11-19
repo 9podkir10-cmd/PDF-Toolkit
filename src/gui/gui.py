@@ -2,8 +2,9 @@ import ctypes
 import os
 import sys
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QStyleFactory
 
 from .main_window import MainWindow
 
@@ -35,6 +36,9 @@ def run_gui() -> None:
         
     app.setApplicationName("PDF-Toolkit")
     app.setOrganizationName("PDF-Toolkit")
+    
+    app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    app.setStyle(QStyleFactory.create("Fusion"))
 
     load_stylesheet(app, "assets/styles/style.qss")
     icon_path = get_resource_path("assets/icon.ico")

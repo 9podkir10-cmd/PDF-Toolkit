@@ -6,7 +6,7 @@
 PDF-Toolkit — Программное обеспечение для пакетного сканирования, индексации и обработки документов.
 
 Скачайте готовый исполняемый файл для Windows или установите из исходного кода.  
-[Download latest release](https://github.com/9podkir10-cmd/PDF-Toolkit/releases) · [Whats new?](#whats-new) · [Upcoming features](#upcoming-features)
+[Download latest release](https://github.com/9podkir10-cmd/PDF-Toolkit/releases) · [Whats new?](#whats-new)
 
 ## Быстрый старт
 
@@ -15,12 +15,9 @@ PDF-Toolkit — Программное обеспечение для пакет�
 3. Запустите `PDF-Toolkit.exe`.
 4. Укажите путь к Tesseract OCR через настройки GUI.
 
-## <a id="whats-new"></a> Что нового в версии v1.0.14?
+## <a id="whats-new"></a> Что нового в версии v1.0.15?
 
-- `ViewerPage` разделена на `read_mode` и `index_mode`.
-- `ReadModeController` и `IndexModeController` теперь владеет своим инструментом (`Tool`) и панелью (`Panel`).
-- Кнопки «Рука», «Курсор» и новые «Замок»/«Маркер» объединены в `QButtonGroup` для эксклюзивного переключения.
-- Убран выпадающий список (`QComboBox`), оставлены только кнопки `+`, `-` и `Fit Page`.
+- Исправление ошибок
 
 ## Системные требования
 
@@ -28,11 +25,6 @@ PDF-Toolkit — Программное обеспечение для пакет�
 - **Python 3.9+** (для сборки из исходников).
 - Для OCR необходим **Tesseract OCR** 4.0+ (скачать с [GitHub](https://github.com/UB-Mannheim/tesseract/wiki)).
 - Для сканирования нужно установить драйвера сканера с поддержкой TWAIN
-
-## <a id="upcoming-features"></a> Планируемые изменения
-
-- Поддержка альтернативных движков OCR.
-- Перенос части функционала на C++
 
 ## Лицензия
 

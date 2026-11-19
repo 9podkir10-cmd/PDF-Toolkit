@@ -3,14 +3,9 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QDialog,
-    QHBoxLayout,
-    QLabel,
-    QMessageBox,
-    QPlainTextEdit,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
+    QDialog, QHBoxLayout, QLabel,
+    QMessageBox, QPlainTextEdit,
+    QPushButton, QVBoxLayout, QWidget,
 )
 
 from gui.pages.viewer.widgets.pdf_viewer import BasePDFViewer
@@ -37,6 +32,7 @@ class OCRTask(QThread):
 
 class ViewerPage(QWidget):
     path_changed = Signal(str)
+    needs_sidebars = True
     
     def __init__(self):
         super().__init__()
@@ -63,6 +59,7 @@ class ViewerPage(QWidget):
             self.current_mode.deactivate()
             
         self.viewer.btn_select.setChecked(True)
+        self.viewer.view.set_mode("select")
 
         if index == 0:
             self.current_mode = self.read_mode

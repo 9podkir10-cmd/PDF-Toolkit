@@ -2,14 +2,7 @@ import os
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMenu,
-    QPushButton,
-    QWidget,
-)
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QWidget
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "title_bar"))
@@ -22,7 +15,9 @@ ICON_CLOSE    = os.path.join(ICON_DIR, "Close.svg")
 class TitleBar(QWidget):
     open_file_requested = Signal()
     open_folder_requested = Signal()
-    path_submitted = Signal(str) 
+    path_submitted = Signal(str)
+    export_requested = Signal()
+    split_requested = Signal()
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,14 +40,20 @@ class TitleBar(QWidget):
         layout.addWidget(self.title_label)
         layout.addSpacing(15)
 
-        # файл
         self.btn_file = QPushButton("File")
         self.file_menu = QMenu(self)
+        
         self.file_menu.addAction("Open File", self.open_file_requested.emit)
         self.file_menu.addAction("Open Folder", self.open_folder_requested.emit)
+        
+        self.file_menu.addSeparator()
+        
+        self.file_menu.addAction("Split PDF...", self.split_requested.emit)
+        self.file_menu.addAction("Export...", self.export_requested.emit)
+        
         self.btn_file.setMenu(self.file_menu)
         layout.addWidget(self.btn_file)
-        
+
         layout.addStretch(1) 
 
         # путь

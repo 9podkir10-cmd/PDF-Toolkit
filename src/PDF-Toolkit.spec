@@ -10,6 +10,7 @@ a = Analysis(
     ],
     datas=[
         (r'assets/icon.ico', '.'),
+        (r'assets/icons', '.'),
     ],
     hiddenimports=['pytesseract'],
     hookspath=[],

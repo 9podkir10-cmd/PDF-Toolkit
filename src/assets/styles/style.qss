@@ -54,7 +54,7 @@ QSplitter::handle:horizontal {
 }
 
 QSplitter::handle:horizontal:hover {
-    background-color: #555555; 
+    background-color: #007acc;
 }
 
 /* =========================================================
