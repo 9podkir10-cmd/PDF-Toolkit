@@ -11,7 +11,6 @@ from backend.manifest import find_manifest, get_manifest_service
 
 
 class IndexingService:
-
     def __init__(self):
         self.ocr_engine = OCREngine()
         self.file_workflow = RenameUpdateRecord()
@@ -19,17 +18,29 @@ class IndexingService:
         self._session = OCRSession()
 
     def open_folder(self, folder_path: str) -> str:
+        path = Path(folder_path)
+
+        # 1. Если папка уже нормализована (заканчивается на _hardlink и есть манифест) —
+        #    пропускаем нормализацию и просто загружаем сессию.
+        if path.name.endswith("_hardlink") and (path / "manifest.json").exists():
+            return self._load_existing_session(path)
+
+        # 2. Иначе — запускаем нормализацию
         try:
             normalizer = DirectoryNormalizer(folder_path)
             normalizer.normalize_structure()
         except Exception as e:
             raise RuntimeError(f"Ошибка нормализации: {e}")
 
-        orig_path = Path(folder_path)
-        normalized_path = orig_path.with_name(orig_path.name + "_hardlink")
+        # 3. Определяем путь к нормализованной папке
+        normalized_path = path.with_name(path.name + "_hardlink")
         if not normalized_path.exists():
-            normalized_path = orig_path
+            normalized_path = path
 
+        return self._load_existing_session(normalized_path)
+
+    def _load_existing_session(self, normalized_path: Path) -> str:
+        """Загружает сессию из уже нормализованной папки (без нормализации)."""
         manifest_path = normalized_path / "manifest.json"
         if not manifest_path.exists():
             raise FileNotFoundError(f"Манифест не найден: {manifest_path}")
@@ -41,7 +52,7 @@ class IndexingService:
         first_id = pending_ids[0]
         service = get_manifest_service(str(manifest_path))
         manifest = service.load()
-        
+
         if manifest is None:
             raise RuntimeError("Не удалось загрузить манифест")
 
@@ -54,8 +65,12 @@ class IndexingService:
             raise FileNotFoundError(f"Файл не найден: {pdf_path}")
 
         self._session = OCRSession(
-            input_mode="folder", pdf_path=str(pdf_path), manifest_path=str(manifest_path),
-            record_id=first_id, queue_ids=pending_ids, current_index=0
+            input_mode="folder",
+            pdf_path=str(pdf_path),
+            manifest_path=str(manifest_path),
+            record_id=first_id,
+            queue_ids=pending_ids,
+            current_index=0,
         )
         return str(normalized_path)
     
@@ -113,7 +128,7 @@ class IndexingService:
         return next_pdf_path, is_finished
         
     # ГЕТТЕРЫ 
-    def get_pdf_path(self) -> str | None:
+    def get_session_pdf_path(self) -> str | None:
         return self._session.pdf_path
 
     def get_manifest_path(self) -> str | None:

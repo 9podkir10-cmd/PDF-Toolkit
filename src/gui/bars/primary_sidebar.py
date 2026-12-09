@@ -2,15 +2,12 @@ import os
 
 from PySide6.QtCore import QDir, Qt, Signal
 from PySide6.QtWidgets import (
-    QFileSystemModel,
-    QHBoxLayout,
-    QLabel,
-    QStackedWidget,
-    QTreeView,
-    QVBoxLayout,
-    QWidget,
+    QFileSystemModel, QHBoxLayout, QLabel,
+    QStackedWidget, QTreeView,
+    QVBoxLayout, QWidget,
 )
 
+from backend.app_state import AppStateStore, AppState
 
 class ExplorerWidget(QWidget):
     file_double_clicked = Signal(str)
@@ -23,7 +20,6 @@ class ExplorerWidget(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # --- Заголовок ---
         header_widget = QWidget()
         header_widget.setObjectName("explorerHeader")
         header_layout = QHBoxLayout(header_widget)
@@ -35,7 +31,6 @@ class ExplorerWidget(QWidget):
         header_layout.addStretch()
         main_layout.addWidget(header_widget)
 
-        # --- Стек: Пусто / Дерево ---
         self.stacked_widget = QStackedWidget()
         main_layout.addWidget(self.stacked_widget)
 
@@ -61,7 +56,7 @@ class ExplorerWidget(QWidget):
         self.stacked_widget.addWidget(self.tree)
         self.stacked_widget.setCurrentWidget(self.empty_label)
 
-    def set_root_path(self, path: str):
+    def update_root_path(self, path: str):
         if not path or not os.path.exists(path):
             self.stacked_widget.setCurrentWidget(self.empty_label)
             return
@@ -78,38 +73,30 @@ class ExplorerWidget(QWidget):
         if os.path.isfile(path):
             self.file_double_clicked.emit(path)
 
-
 class PrimarySidebar(QStackedWidget):
     file_double_clicked = Signal(str) 
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setObjectName("secondarySidebar")
-        self.preferred_width = 250 
-        self.setMaximumWidth(400)
-        self.explorers = [] 
-        self._build_pages()
+        self.setObjectName("PrimarySidebar")
+        self._build_ui()
+        self._set_active(True)
+        
+        self.app_state = AppStateStore()
+        self.app_state.state_changed.connect(self._on_state_changed)
 
-    def _build_pages(self):
-        for _ in range(4):
-            explorer = ExplorerWidget()
-            explorer.file_double_clicked.connect(self.file_double_clicked.emit)
-            self.addWidget(explorer)
-            self.explorers.append(explorer)
+    def _build_ui(self):
+        self.explorer = ExplorerWidget()
+        self.explorer.file_double_clicked.connect(self.file_double_clicked.emit)
+        self.addWidget(self.explorer)
 
-        for _ in range(3):
-            self.addWidget(QWidget())
-
-    def set_root_path(self, path: str):
-        for explorer in self.explorers:
-            explorer.set_root_path(path)
-
-    def set_active(self, active: bool):
+    def _set_active(self, active: bool):
         if active:
             self.setMinimumWidth(180)
             self.setMaximumWidth(400)
             self.show()
         else:
-            self.setMinimumWidth(0)
-            self.setMaximumWidth(0)
-            self.show()
+            self.hide()
+            
+    def _on_state_changed(self, state: AppState):
+        self.explorer.update_root_path(state.working_path or "")

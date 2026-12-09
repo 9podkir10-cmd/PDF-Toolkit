@@ -176,6 +176,35 @@ class BasePDFGraphicsView(QGraphicsView):
     def close_document(self):
         self.service.close_document()
 
+    def highlight_page_search_results(self, results: list, current_index: int):
+        self.clear_search_highlights()
+        if not results: return
+
+        current_path = self.service.doc.name if self.service and self.service.doc else ""
+        scale = self.dpi / 72.0
+        
+        for i, res in enumerate(results):
+            if res.file_path != current_path: continue
+            if res.page_num != self.current_page_num: continue
+                
+            x0, y0, x1, y1 = res.bbox
+        
+            rect = QGraphicsRectItem(x0 * scale, y0 * scale, (x1-x0)*scale, (y1-y0)*scale)
+            
+            if i == current_index: 
+                rect.setBrush(QBrush(QColor(255, 165, 0, 150))) # Оранжевый для текущего
+            else: 
+                rect.setBrush(QBrush(QColor(255, 255, 0, 100))) # Желтый для остальных
+                            
+            rect.setPen(QPen(Qt.transparent))
+            rect.setZValue(10)
+            self.scene.addItem(rect)
+
+    def clear_search_highlights(self):
+        for item in self.scene.items():
+            if isinstance(item, QGraphicsRectItem) and item.zValue() == 10:
+                self.scene.removeItem(item)
+
     def _zoom_limit(self, factor: float):
         current_scale = self.transform().m11()
         MIN_ZOOM = 0.1

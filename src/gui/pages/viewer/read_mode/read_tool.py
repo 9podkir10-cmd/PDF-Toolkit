@@ -12,7 +12,7 @@ class ReadTool(BaseTool, QObject):
         
         self.is_drawing = False
         self.is_marker_active = False
-        self.current_path = None
+        self.current_drawing_path = None
         self.current_marker = None
         self.markers = [] 
 
@@ -42,45 +42,45 @@ class ReadTool(BaseTool, QObject):
             self.is_drawing = True
             scene_pos = self.view.mapToScene(event.pos())
             
-            self.current_path = QPainterPath()
-            self.current_path.moveTo(scene_pos)
+            self.current_drawing_path = QPainterPath()
+            self.current_drawing_path.moveTo(scene_pos)
             
             self.current_marker = QGraphicsPathItem()
             pen = QPen(self.marker_color, self.pen_width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
             self.current_marker.setPen(pen)
-            self.current_marker.setPath(self.current_path)
+            self.current_marker.setPath(self.current_drawing_path)
             
             self.view.scene.addItem(self.current_marker)
-            return True
-        return False
+            
+        return True
 
     def mouse_move(self, event):
-        if not self.is_marker_active or not self.is_drawing:
+        if not self.is_marker_active:
             return False
 
-        if self.current_marker and self.current_path:
+        if self.is_drawing and self.current_marker and self.current_drawing_path:
             scene_pos = self.view.mapToScene(event.pos())
-            self.current_path.lineTo(scene_pos)
-            self.current_marker.setPath(self.current_path)
-            return True
-        return False
+            self.current_drawing_path.lineTo(scene_pos)
+            self.current_marker.setPath(self.current_drawing_path)
+            
+        return True
 
     def mouse_release(self, event):
-        if not self.is_marker_active or not self.is_drawing:
+        if not self.is_marker_active:
             return False
 
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.LeftButton and self.is_drawing:
             self.is_drawing = False
-            if self.current_marker and self.current_path.length() > 5:
+            if self.current_marker and self.current_drawing_path.length() > 5:
                 self.markers.append(self.current_marker)
                 self.marker_created.emit(self.current_marker)
             else:
                 self._finish_drawing()
                 
             self.current_marker = None
-            self.current_path = None
-            return True
-        return False
+            self.current_drawing_path = None
+            
+        return True
 
     def clear_markers(self):
         for marker in self.markers:
@@ -93,5 +93,5 @@ class ReadTool(BaseTool, QObject):
         if self.current_marker and self.current_marker.scene():
             self.view.scene.removeItem(self.current_marker)
         self.current_marker = None
-        self.current_path = None
+        self.current_drawing_path = None
         self.is_drawing = False

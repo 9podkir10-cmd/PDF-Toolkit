@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout, QWidget,
 )
 
+from backend.barcodes import find_pdf_files
+from backend.app_state import AppStateStore, AppState, SourceType
 from gui.pages.viewer.widgets.pdf_viewer import BasePDFViewer
 
 from .index_mode.index_controller import IndexModeController
@@ -31,15 +33,14 @@ class OCRTask(QThread):
 
 
 class ViewerPage(QWidget):
-    path_changed = Signal(str)
     needs_sidebars = True
     
     def __init__(self):
         super().__init__()
-        self.current_path = ""
         self._ocr_thread = None
         self.current_mode = None
 
+        self.app_state = AppStateStore()
         self._build_ui()
         self._connect_signals()
 
@@ -81,6 +82,7 @@ class ViewerPage(QWidget):
             self.read_mode.on_toolbar_mode_changed(button_id)
     
     def _connect_signals(self):
+        self.app_state.state_changed.connect(self._on_state_changed)
         self.index_mode.region_drawn.connect(self._on_rect_selected)
         self.index_mode.lock_toggled.connect(self._on_lock_toggled)
         self.index_mode.ocr_requested.connect(self._run_ocr)
@@ -104,33 +106,45 @@ class ViewerPage(QWidget):
         self.clear_shortcut.activated.connect(self._undo_selection)
 
     # ---------- Навигация и загрузка ----------
-    def open_file(self, file_path: str):
-        if self.index_mode.indexing_service.get_pdf_path() == file_path: return
-        self.current_path = file_path
-        self._on_path_changed(file_path)
-
-    def open_folder(self, folder_path: str):
-        if not folder_path: return
-        if self.index_mode.indexing_service.is_folder_mode() and self.index_mode.indexing_service.get_manifest_path():
-            if str(Path(self.index_mode.indexing_service.get_manifest_path()).parent) == folder_path:
-                return
-
-        try:
-            normalized_path = self.index_mode.indexing_service.open_folder(folder_path)
-        except Exception as e:
-            QMessageBox.critical(self, "Ошибка", str(e))
+    def _on_state_changed(self, state: AppState):
+        if not state.working_path:
+            self._reset_state()
             return
 
-        self.current_path = normalized_path
-        self.path_changed.emit(normalized_path)
-        self._load_pdf(self.index_mode.indexing_service.get_pdf_path())
+        if state.type == SourceType.FILE:
+            # Открытие отдельного файла
+            if self.index_mode.indexing_service.get_session_pdf_path() != state.working_path:
+                self.index_mode.indexing_service.open_file(state.working_path)
+                self._load_pdf(self.index_mode.indexing_service.get_session_pdf_path())
+        
+        elif state.type == SourceType.FOLDER:
+            # Если папка уже нормализована (режим Индексации)
+            if state.working_path.endswith("_hardlink"):
+                try:
+                    self.index_mode.indexing_service.open_folder(state.working_path)
+                    pdf_path = self.index_mode.indexing_service.get_session_pdf_path()
+                    if pdf_path:
+                        self._load_pdf(pdf_path)
+                except Exception as e:
+                    QMessageBox.critical(self, "Ошибка", str(e))
+            else:
+                # Если это сырая папка (режим Чтения) - просто открываем первый файл
+                pdf_files = find_pdf_files(state.working_path)
+                if pdf_files:
+                    self._load_pdf(pdf_files[0])
+                else:
+                    self.viewer.close_document()
+                    QMessageBox.information(self, "Нет файлов", "В выбранной папке нет PDF файлов.")
+
+    def load_pdf_from_state(self, pdf_path: str):
+        if self.index_mode.indexing_service.get_session_pdf_path() == pdf_path:
+            return
+        self._load_pdf(pdf_path)
 
     def _load_pdf(self, pdf_path):
-        if not pdf_path: 
-            return
-            
-        self.index_mode.index_tool.clear_rects()
+        if not pdf_path: return
 
+        self.index_mode.index_tool.clear_rects()
         self.viewer.load_pdf(pdf_path)
 
         if self.index_mode.panel:
@@ -140,33 +154,12 @@ class ViewerPage(QWidget):
             self.index_mode.panel.ocr_button.setEnabled(False)
 
         if self.index_mode.indexing_service.is_locked() and self.index_mode.indexing_service.get_locked_zones():
-            current_page = self.viewer.current_page() + 1 
+            current_page = self.viewer.current_page() + 1
             self.index_mode.indexing_service.restore_locked_zones(current_page)
-            
             self._update_view_rects()
             if self.index_mode.panel:
                 self.index_mode.panel.set_zones_count(self.index_mode.indexing_service.get_zones_count())
             self._run_ocr()
-
-    def _on_path_changed(self, path: str):
-        if not path.strip(): return
-        p = Path(path)
-
-        if p.is_file():
-            if self.index_mode.indexing_service.get_pdf_path() == str(p): return
-            self.index_mode.indexing_service.open_file(path)
-
-            if not self.index_mode.indexing_service.get_manifest_path() and self.index_mode.panel:
-                self.index_mode.panel.set_result_text(
-                    f"Запись для файла {p.name} не найдена в манифесте.\n"
-                    "Переименование и обновление манифеста будут недоступны."
-                )
-            
-            self._load_pdf(self.index_mode.indexing_service.get_pdf_path())
-            return
-
-        if p.is_dir():
-            self.open_folder(str(p))
 
     # ---------- Выделение областей ----------
     def _on_rect_selected(self, region):
@@ -183,7 +176,6 @@ class ViewerPage(QWidget):
 
     def _undo_selection(self):
         count = self.index_mode.indexing_service.remove_last_zone()
-        
         if self.index_mode.panel:
             self.index_mode.panel.set_zones_count(count)
         self._refresh_result_text()
@@ -209,16 +201,12 @@ class ViewerPage(QWidget):
     # ---------- OCR ----------
     def _run_ocr(self):
         if self._ocr_thread and self._ocr_thread.isRunning(): return
-        if not self.index_mode.indexing_service.get_pdf_path() or self.index_mode.indexing_service.get_zones_count() == 0:
+        if not self.index_mode.indexing_service.get_session_pdf_path() or self.index_mode.indexing_service.get_zones_count() == 0:
             QMessageBox.warning(self, "Ошибка", "Не выбран PDF или не выделена область.")
             return
 
         enabled = self.index_mode.indexing_service.is_ocr_storage_enabled()
-        
-        self.index_mode.indexing_service.enable_storage(
-            enabled=enabled, 
-            storage_path=Path("ocr_storage")
-        )
+        self.index_mode.indexing_service.enable_storage(enabled=enabled, storage_path=Path("ocr_storage"))
         self.index_mode.indexing_service.reload_ocr_config()
         
         self._ocr_thread = OCRTask(self.index_mode.indexing_service)
@@ -227,17 +215,14 @@ class ViewerPage(QWidget):
         
         if self.index_mode.panel:
             self.index_mode.panel.set_ocr_running(True)
-        
         self._ocr_thread.start()
 
     def _on_ocr_finished(self, results):
         if self.index_mode.panel:
             self.index_mode.panel.set_ocr_running(False)
-            
         if not results: return
 
         self.index_mode.indexing_service.apply_ocr_results(results)
-        
         if self.index_mode.panel:
             self.index_mode.panel.set_result_text("")
             for text in self.index_mode.indexing_service.get_zones_text_for_ui():
@@ -260,7 +245,7 @@ class ViewerPage(QWidget):
         self.index_mode.indexing_service.set_selected_template_index(data_idx)
 
     def _apply_action(self):
-        if not self.index_mode.indexing_service.get_pdf_path() or not self.index_mode.panel: 
+        if not self.index_mode.indexing_service.get_session_pdf_path() or not self.index_mode.panel: 
             return
 
         if hasattr(self.viewer, 'close_document'):
@@ -286,9 +271,6 @@ class ViewerPage(QWidget):
                 template_pattern=pattern,
                 structure_pattern=structure_pattern
             )
-            
-            self.path_changed.emit(self.index_mode.indexing_service.get_pdf_path())
-            
         except ValueError as e:
             QMessageBox.warning(self, "Внимание", str(e))
             return
@@ -303,7 +285,7 @@ class ViewerPage(QWidget):
                 self._finish_folder_processing()
 
     def _finish_folder_processing(self):
-        folder_path = self.current_path.strip()
+        folder_path = self.app_state.state.original_path or ""
         if not folder_path or not Path(folder_path).exists():
             self._reset_state()
             QMessageBox.information(self, "Готово", "Все PDF обработаны")
@@ -354,8 +336,6 @@ class ViewerPage(QWidget):
 
     def _reset_state(self):
         self.index_mode.indexing_service.reset()
-        self.current_path = ""
-        self.path_changed.emit("")
 
         if hasattr(self.viewer, "close_document"): 
             self.viewer.close_document()

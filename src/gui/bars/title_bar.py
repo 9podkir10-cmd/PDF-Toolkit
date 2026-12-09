@@ -1,8 +1,11 @@
-import os
+import os, re
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal, QPoint
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, 
+    QWidget, QListWidget, QListWidgetItem, QStyle
+)
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "title_bar"))
@@ -15,7 +18,9 @@ ICON_CLOSE    = os.path.join(ICON_DIR, "Close.svg")
 class TitleBar(QWidget):
     open_file_requested = Signal()
     open_folder_requested = Signal()
-    path_submitted = Signal(str)
+    search_query = Signal(str)
+    search_next_requested = Signal()
+    search_prev_requested = Signal()
     export_requested = Signal()
     split_requested = Signal()
     
@@ -25,6 +30,7 @@ class TitleBar(QWidget):
         self._drag_pos = None
         self.setObjectName("customTitleBar")
         self._build_ui()
+        self._build_search_popup()
 
     def _build_ui(self):
         layout = QHBoxLayout(self)
@@ -56,15 +62,27 @@ class TitleBar(QWidget):
 
         layout.addStretch(1) 
 
-        # путь
-        self.path_edit = QLineEdit()
-        self.path_edit.setObjectName("pathEdit")
-        self.path_edit.setPlaceholderText("No file or folder selected...")
-        self.path_edit.setMinimumWidth(400)
-        self.path_edit.returnPressed.connect(self._on_path_entered)
-        self.path_edit.editingFinished.connect(self._on_path_entered)
-        layout.addWidget(self.path_edit)
+        # search
+        self.search_edit = QLineEdit()
+        self.search_edit.setObjectName("searchEdit")
+        self.search_edit.setPlaceholderText("Search...")
+        self.search_edit.setMinimumWidth(400)
+        self.search_edit.returnPressed.connect(self._on_search_entered)
+        self.search_edit.editingFinished.connect(self._on_search_entered)
 
+        style = self.style()
+        icon_up = style.standardIcon(QStyle.StandardPixmap.SP_ArrowUp)
+        icon_down = style.standardIcon(QStyle.StandardPixmap.SP_ArrowDown)
+        
+        self.action_next = self.search_edit.addAction(icon_down, QLineEdit.TrailingPosition)
+        self.action_prev = self.search_edit.addAction(icon_up, QLineEdit.TrailingPosition)
+        self.action_prev.triggered.connect(lambda: self.search_prev_requested.emit())
+        self.action_next.triggered.connect(lambda: self.search_next_requested.emit())
+        
+        self.action_prev.setVisible(False)
+        self.action_next.setVisible(False)
+        
+        layout.addWidget(self.search_edit)
         layout.addStretch(1)
 
         self.btn_minimize = QPushButton()
@@ -93,6 +111,12 @@ class TitleBar(QWidget):
         layout.addWidget(self.btn_close)
 
         self.setFixedHeight(32) 
+
+    def _build_search_popup(self):
+        self.search_popup = QListWidget(self)
+        self.search_popup.setObjectName("searchPopup")
+        self.search_popup.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.search_popup.hide()
 
     def _minimize(self):
         self.parent_window.showMinimized()
@@ -137,10 +161,32 @@ class TitleBar(QWidget):
             self._maximize_restore()
             event.accept()
             
-    def _on_path_entered(self):
-        path = self.path_edit.text().strip()
-        if path and path != self.parent_window.current_path:
-            self.path_submitted.emit(path)
+    def _on_search_entered(self):
+        query = self.search_edit.text().strip()
+        if getattr(self, '_last_query', None) == query: return
+        self._last_query = query
+        if len(query) <= 100 and not re.search(r'[\x00-\x1f\x7f]', query):
+            self.search_query.emit(query)
 
-    def set_path(self, path: str):
-        self.path_edit.setText(path)
+    def update_search_results(self, total: int, current_index: int):
+        self.search_popup.clear()
+        self.action_prev.setVisible(total > 0)
+        self.action_next.setVisible(total > 0)
+        
+        if total == 0:
+            self.search_popup.hide()
+            return
+
+        item = QListWidgetItem(f"Найдено совпадений: {total} (Текущее: {current_index + 1})")
+        item.setFlags(Qt.NoItemFlags)
+        self.search_popup.addItem(item)
+
+        pos = self.search_edit.mapToGlobal(QPoint(0, self.search_edit.height()))
+        self.search_popup.move(pos)
+        self.search_popup.setFixedWidth(self.search_edit.width())
+        self.search_popup.setFixedHeight(30)
+        self.search_popup.show()
+
+    def focusOutEvent(self, event):
+        self.search_popup.hide()
+        super().focusOutEvent(event)

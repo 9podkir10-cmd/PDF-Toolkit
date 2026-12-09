@@ -24,7 +24,6 @@ class IndexModeController(QObject):
     def __init__(self, viewer_widget):
         super().__init__()
         self.viewer = viewer_widget
-        
         self.indexing_service = IndexingService() 
         
         self.index_tool = IndexTool(self.viewer.view)

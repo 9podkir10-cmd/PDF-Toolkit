@@ -43,7 +43,7 @@ QToolTip {
 }
 
 /* Второй сайдбар (с контентом) */
-#secondarySidebar {
+#PrimarySidebar {
     background-color: #181818;
     border: none; 
 }
@@ -83,7 +83,7 @@ QSplitter::handle:horizontal:hover {
 }
 
 /* Строка пути в TitleBar */
-QLineEdit#pathEdit {
+QLineEdit#searchEdit {
     background-color: #1e1e1e;
     color: #cccccc;
     border: 1px solid #333333;
@@ -92,7 +92,7 @@ QLineEdit#pathEdit {
     font-size: 12px;
 }
 
-QLineEdit#pathEdit:focus {
+QLineEdit#searchEdit:focus {
     border: 1px solid #007acc;
     background-color: #252526;
 }
