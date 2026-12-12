@@ -18,6 +18,7 @@ ICON_CLOSE    = os.path.join(ICON_DIR, "Close.svg")
 class TitleBar(QWidget):
     open_file_requested = Signal()
     open_folder_requested = Signal()
+    mode_changed = Signal(int)
     search_query = Signal(str)
     search_next_requested = Signal()
     search_prev_requested = Signal()
@@ -59,6 +60,17 @@ class TitleBar(QWidget):
         
         self.btn_file.setMenu(self.file_menu)
         layout.addWidget(self.btn_file)
+
+        layout.addSpacing(6)
+
+        self.btn_view = QPushButton("View")
+        self.file_menu = QMenu(self)
+        
+        self.file_menu.addAction("Read",  lambda: self.mode_changed.emit(0))
+        self.file_menu.addAction("Index",  lambda: self.mode_changed.emit(1))
+        
+        self.btn_view.setMenu(self.file_menu)
+        layout.addWidget(self.btn_view)
 
         layout.addStretch(1) 
 

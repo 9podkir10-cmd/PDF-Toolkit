@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Toolkit</title>
+  </head>
+  <body>
+    <header class="header">
+      <div class="header-left">
+        <span class="logo">PDF Toolkit</span>
+        <input id="pdf-path" type="text" placeholder="Путь к PDF..." class="path-input" />
+        <button id="btn-open">Открыть</button>
+        <button id="btn-scan" class="stub-btn">Сканировать</button>
+        <button id="btn-export" class="stub-btn">Экспорт</button>
+      </div>
+      <div class="header-center">
+        <input id="search-query" type="text" placeholder="Поиск по тексту..." class="search-input" />
+        <button id="search-btn">Найти</button>
+      </div>
+    </header>
+
+    <!-- ОСНОВНОЙ МАКЕТ -->
+    <div class="main-layout">
+      <!-- ЛЕВАЯ ПАНЕЛЬ -->
+      <aside class="sidebar left-sidebar">
+        <div class="sidebar-tabs">
+          <button class="tab active">Миниатюры</button>
+          <button class="tab">Закладки</button>
+        </div>
+        <div class="sidebar-content" id="thumbnails-container">
+          <p style="color: gray; text-align: center; margin-top: 20px;">Нет открытого документа</p>
+        </div>
+      </aside>
+
+      <!-- ЦЕНТР (ВЬЮВЕР) -->
+      <main class="viewer-area">
+        <div class="viewer-scroll" id="pdf-scroll-container">
+          <div id="pdf-container" class="pdf-container">
+            <img id="pdf-image" src="" alt="PDF Page" />
+          </div>
+        </div>
+        
+        <!-- Плавающая панель навигации -->
+        <div class="floating-toolbar">
+          <button id="prev-page">←</button>
+          <span id="page-number">0 / 0</span>
+          <button id="next-page">→</button>
+          <span class="divider"></span>
+          <button id="zoom-out">-</button>
+          <button id="zoom-in">+</button>
+        </div>
+      </main>
+
+      <!-- ПРАВАЯ ПАНЕЛЬ -->
+      <aside class="sidebar right-sidebar">
+        <div class="sidebar-tabs">
+          <button class="tab active">Свойства</button>
+          <button class="tab">Индексация</button>
+        </div>
+        <div class="sidebar-content">
+          <h3>Индексация зон</h3>
+          <p style="font-size: 12px; color: gray;">Функционал в разработке.</p>
+        </div>
+      </aside>
+    </div>
+    
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

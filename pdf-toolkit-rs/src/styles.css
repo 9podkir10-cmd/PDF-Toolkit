@@ -1,0 +1,172 @@
+:root {
+  --bg-base: #1e1e1e;
+  --bg-surface: #252526;
+  --bg-hover: #2d2d2d;
+  --accent: #007acc;
+  --text-main: #cccccc;
+  --text-muted: #888888;
+  --border: #333333;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-base);
+  color: var(--text-main);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* --- ВЕРХНЯЯ ПАНЕЛЬ --- */
+.header {
+  height: 50px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+}
+
+.header-left, .header-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  font-weight: bold;
+  font-size: 16px;
+  color: #fff;
+  margin-right: 15px;
+}
+
+input[type="text"] {
+  background-color: var(--bg-base);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  padding: 6px 10px;
+  border-radius: 4px;
+  outline: none;
+}
+input[type="text"]:focus { border-color: var(--accent); }
+
+.path-input { width: 250px; }
+.search-input { width: 250px; }
+
+button {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+button:hover { background-color: var(--bg-hover); }
+button:active { background-color: var(--accent); color: white; }
+.stub-btn { opacity: 0.5; }
+
+/* --- МАКЕТ (CSS GRID) --- */
+.main-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr 250px;
+  height: calc(100vh - 50px);
+}
+
+/* --- САЙДБАРЫ --- */
+.sidebar {
+  background-color: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+.right-sidebar { border-right: none; border-left: 1px solid var(--border); }
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 10px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+}
+.tab.active {
+  color: #fff;
+  border-bottom: 2px solid var(--accent);
+  background-color: var(--bg-base);
+}
+
+.sidebar-content {
+  flex: 1;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+/* --- ЦЕНТР (ВЬЮВЕР) --- */
+.viewer-area {
+  position: relative;
+  background-color: #111; /* Темный фон как в Adobe */
+  overflow: hidden;
+}
+
+.viewer-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start; /* Прижимаем к верху */
+  padding: 20px;
+}
+
+.pdf-container {
+  position: relative;
+  display: inline-block;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+#pdf-image {
+  display: block;
+  max-width: none;
+  transition: transform 0.1s ease-out;
+  transform-origin: top left;
+}
+
+/* --- ПОДСВЕТКА ПОИСКА --- */
+.search-highlight {
+  position: absolute;
+  background-color: rgba(255, 255, 0, 0.4);
+  border: 1px solid orange;
+  pointer-events: none;
+}
+
+/* --- ПЛАВАЮЩАЯ ПАНЕЛЬ --- */
+.floating-toolbar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  padding: 8px 15px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+}
+.floating-toolbar span { font-size: 13px; min-width: 50px; text-align: center; }
+.divider { width: 1px; height: 20px; background-color: var(--border); margin: 0 5px; }

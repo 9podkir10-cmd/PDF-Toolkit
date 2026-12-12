@@ -1,0 +1,276 @@
+/* CSS Variables for Dark Theme */
+:root {
+  --bg-primary: #1e1e1e;
+  --bg-surface: #252526;
+  --accent: #007acc;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b0b0;
+  --border-color: #555555;
+}
+
+/* Scrollbar styles - dark theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Main layout using CSS Grid */
+.main-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr 250px;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  gap: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Header */
+.header {
+  grid-column: 1 / -1;
+  background-color: var(--bg-secondary);
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header .logo {
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.header .title {
+  font-size: 18px;
+}
+
+.header .search-box {
+  display: flex;
+  align-items: center;
+}
+
+.header .search-box input {
+  padding: 5px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.header .search-box button {
+  padding: 5px 10px;
+  margin-left: 5px;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Left Sidebar */
+.sidebar {
+  grid-column: 1;
+  background-color: var(--bg-secondary);
+  padding: 10px;
+  border-right: 1px solid var(--border-color);
+}
+
+.sidebar .tab {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sidebar .tab.active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Central Viewer Area */
+.viewer-area {
+  grid-column: 2;
+  background-color: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+  overflow: hidden;
+}
+
+.viewer-toolbar {
+  padding: 10px 20px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.viewer-toolbar .page-nav {
+  display: flex;
+}
+
+.viewer-toolbar .page-nav button {
+  margin: 0 5px;
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewer-toolbar .page-nav span {
+  margin: 0 10px;
+  color: var(--text-secondary);
+}
+
+.viewer-toolbar .zoom-controls {
+  display: flex;
+  align-items: center;
+}
+
+.viewer-toolbar .zoom-controls button {
+  margin: 0 5px;
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewer-canvas-container {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #333;
+  min-height: 300px;
+  position: relative;
+  overflow: auto;
+}
+
+.viewer-canvas-container img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.viewer-floating-toolbar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--bg-surface);
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  gap: 8px;
+}
+
+.viewer-floating-toolbar button {
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Right Panel */
+.tools-panel {
+  grid-column: 3;
+  background-color: var(--bg-secondary);
+  padding: 10px;
+  border-left: 1px solid var(--border-color);
+}
+
+.tools-panel .tab {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tools-panel .tab.active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.properties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.properties-grid label {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.properties-grid input {
+  width: 100%;
+  padding: 5px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.properties-grid .ocr-button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Result highlights */
+.search-highlight {
+  position: absolute;
+  pointer-events: none;
+  background-color: rgba(255, 255, 0, 0.4);
+  border: 1px solid orange;
+}
+
+/* Image container */
+#pdf-container {
+  position: relative;
+  display: inline-block;
+}
+
+/* Image styling */
+#pdf-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}

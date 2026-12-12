@@ -10,6 +10,7 @@ def sanitize_segment(segment: str) -> str:
     cleaned = re.sub(r'\s+', ' ', cleaned).strip()
     return cleaned
 
+
 def build_path_from_structure(structure_template: str, zone_texts: list[str]) -> Path:
     path_str = structure_template
     for i, text in enumerate(zone_texts):
@@ -17,16 +18,29 @@ def build_path_from_structure(structure_template: str, zone_texts: list[str]) ->
     segments = [sanitize_segment(s) for s in path_str.split('/') if s.strip()]
     return Path(*segments)
 
+
+def _resolve_manifest_path(base_dir: Path) -> Path | None:
+    direct = base_dir / "manifest.json"
+    if direct.exists():
+        return direct
+    hardlink_dir = base_dir.with_name(base_dir.name + "_hardlink")
+    hardlink_manifest = hardlink_dir / "manifest.json"
+    if hardlink_manifest.exists():
+        return hardlink_manifest
+    return None
+
+
 def structure_pdfs(base_dir: Path, pending_ids: list[str]) -> dict:
-    manifest_path = base_dir / "manifest.json"
-    if not manifest_path.exists():
-        return {"error": "manifest.json не найден в выбранной папке"}
+    manifest_path = _resolve_manifest_path(base_dir)
+    if not manifest_path:
+        return {"error": f"manifest.json не найден ни в {base_dir}, ни в {base_dir.name}_hardlink"}
 
     service = get_manifest_service(str(manifest_path))
     manifest = service.load()
     if manifest is None:
         return {"error": "Не удалось загрузить манифест"}
 
+    actual_base_dir = manifest_path.parent
     moved = 0
     errors = 0
     details = []
@@ -60,13 +74,13 @@ def structure_pdfs(base_dir: Path, pending_ids: list[str]) -> dict:
             details.append(f"Пустой путь для {record.filename}, пропускаем")
             continue
 
-        source_file = base_dir / record.filename
+        source_file = actual_base_dir / record.filename
         if not source_file.exists():
             errors += 1
             details.append(f"Файл не найден: {source_file}")
             continue
 
-        target_dir = base_dir / rel_path
+        target_dir = actual_base_dir / rel_path
         target_dir.mkdir(parents=True, exist_ok=True)
 
         target_file = target_dir / source_file.name
@@ -75,18 +89,19 @@ def structure_pdfs(base_dir: Path, pending_ids: list[str]) -> dict:
             shutil.move(str(source_file), str(target_file))
             moved += 1
             record.structure.structured = True
-            record.structure.moved_to = target_file.relative_to(base_dir).as_posix()
+            record.structure.moved_to = target_file.relative_to(actual_base_dir).as_posix()
             details.append(f"Перемещён: {source_file.name} → {target_file}")
         except Exception as e:
             errors += 1
             details.append(f"Ошибка перемещения {source_file.name}: {e!s}")
-   
+
     service.save()
     return {"moved": moved, "errors": errors, "details": details}
 
+
 def preview_structure(base_dir: Path) -> str:
-    manifest_path = base_dir / "manifest.json"
-    if not manifest_path.exists():
+    manifest_path = _resolve_manifest_path(base_dir)
+    if not manifest_path:
         return "manifest.json не найден."
 
     service = get_manifest_service(str(manifest_path))

@@ -1,12 +1,22 @@
 import argparse
-import os
+import os, sys
 from pathlib import Path
+import subprocess
 
 from backend.barcodes import process_directory, process_single_pdf_file
 from backend.collect_data import scan_and_export
-from backend.extract_pages import extract_pages, process_all_pdfs
 from backend.indexing.clear_path import DirectoryNormalizer
 
+def get_rust_bin_path() -> Path: 
+    env_path = os.environ.get("PDF_CLI_BIN")
+    if env_path:
+        return Path(env_path)
+
+    project_root = Path(__file__).resolve().parent.parent
+    rust_bin = project_root / "pdf-toolkit-rs" / "src-tauri" / "target" / "release" / "pdf-cli"
+    if sys.platform == "win32":
+        rust_bin = rust_bin.with_suffix(".exe")
+    return rust_bin
 
 def main():
     parser = argparse.ArgumentParser(description="PDF-Toolkit: Универсальная утилита для работы с PDF.")
@@ -16,12 +26,13 @@ def main():
     # ПОДКОМАНДА 1: разделение пдф
     split_parser = subparsers.add_parser("split", help="Модуль извлечения/разделения страниц PDF")
     split_parser.add_argument("-i", "--input", required=True, help="Путь к PDF-файлу или папке")
-    split_parser.add_argument("-o", "--output", help="Папка для сохранения")
-    split_parser.add_argument("-m", "--mode", choices=["first", "last", "range"], required=True, help="Режим")
-    split_parser.add_argument("-v", "--value", type=int, help="Количество страниц")
-    split_parser.add_argument("-s", "--start", type=int, help="Начальная страница")
-    split_parser.add_argument("-e", "--end", type=int, help="Конечная страница")
-
+    split_parser.add_argument("-o", "--output", help="Папка для сохранения (по умолчанию — рядом с исходным файлом)")
+    split_parser.add_argument("-p", "--pages", default="",help=(
+            "Спецификация страниц. Примеры:\n"
+            "  '1,3,5-8'  — конкретные страницы и диапазон\n"
+            "  'f2'       — первые 2 страницы\n"
+            "  'l4'       — последние 4 страницы\n"
+            "  '' (пусто) — все страницы"))
 
     # ПОДКОМАНДА 2: экспорт (ecxel, scv, cipboard, json и т.д.)
     export_parser = subparsers.add_parser("export", help="Модуль экспорта метаданных пдф")
@@ -53,8 +64,6 @@ def main():
 
     #ПОДКОМАНДА 6: настройки
 
-    #к CLI вернусь после приведенияархитектуры проекта в чистое состояние с рабочим gui
-
     # ОБРАБОТКА ЛОГИКИ ВЫЗОВОВ
     args = parser.parse_args()
 
@@ -63,17 +72,29 @@ def main():
             print(f"[CLI LOG] {msg}")
 
     if args.action == "split":
-        if args.mode == "range" and (args.start is None or args.end is None):
-            split_parser.error("Для режима 'range' нужны --start и --end")
-        if args.mode in ["first", "last"] and args.value is None:
-            split_parser.error(f"Для режима '{args.mode}' нужен --value")
+        rust_bin = get_rust_bin_path()
+        if not rust_bin.exists():
+            print(f"бинарник не найден: {rust_bin}")
+            sys.exit(1)
 
-        input_path = args.input
-        is_directory = os.path.isdir(input_path)
-        if is_directory:
-            process_all_pdfs(args.input, args.output, args.mode, args.value, args.start, args.end, log_callback=cli_logger)
-        else:
-            extract_pages(args.input, args.output, args.mode, args.value, args.start, args.end, log_callback=cli_logger)
+        cmd = [
+            str(rust_bin), "split",
+            "--input", str(args.input),
+            "--pages", args.pages,
+        ]
+        if args.output:
+            cmd.extend(["--output", str(args.output)])
+
+        cli_logger(f"{' '.join(cmd)}")
+
+        try:
+            subprocess.run(cmd, text=True, check=True)
+        except subprocess.CalledProcessError as e:
+            print(f"\nОшибка выполнения ({e.returncode})", file=sys.stderr)
+            sys.exit(e.returncode)
+        except Exception as e:
+            print(f"Системная ошибка: {e}", file=sys.stderr)
+            sys.exit(1)
 
     elif args.action == "export":
         if not args.input:

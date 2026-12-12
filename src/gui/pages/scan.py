@@ -109,7 +109,7 @@ class ScanPage(QWidget):
         left_layout.setSpacing(12)
         left_layout.setContentsMargins(5, 5, 5, 5)
 
-        title = QLabel("Scan (Demo)")
+        title = QLabel("Scan")
         title.setStyleSheet("font-size: 20px; font-weight: bold;")
         left_layout.addWidget(title)
 

@@ -1,0 +1,291 @@
+/* CSS Variables for Dark Theme */
+:root {
+  --bg-primary: #1e1e1e;
+  --bg-secondary: #252526;
+  --bg-surface: #3c3c3c;
+  --accent: #007acc;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b0b0;
+  --border-color: #555555;
+  --success: #4caf50;
+  --error: #f44336;
+}
+
+/* Scrollbar styles - dark theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Base styles */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Header/Toolbar */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  height: 60px;
+}
+
+.header .logo {
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--accent);
+  margin-right: 20px;
+}
+
+.header .title {
+  font-size: 18px;
+  flex: 1;
+  text-align: center;
+}
+
+.header .search-box {
+  display: flex;
+  align-items: center;
+  margin-left: 20px;
+}
+
+.header .search-box input {
+  padding: 5px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.header .search-box button {
+  padding: 5px 10px;
+  margin-left: 5px;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.header .toolbar-right {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.header .toolbar-right button {
+  margin-left: 5px;
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.header .toolbar-right button:hover {
+  background-color: var(--bg-surface);
+}
+
+/* Left Sidebar (Tabs) */
+.sidebar {
+  width: 200px;
+  background-color: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  padding: 10px;
+}
+
+.sidebar .tab {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sidebar .tab.active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Central Viewer Area */
+.viewer-area {
+  flex: 1;
+  background-color: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+}
+
+.viewer-toolbar {
+  padding: 10px 20px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.viewer-toolbar .page-nav {
+  display: flex;
+}
+
+.viewer-toolbar .page-nav button {
+  margin: 0 5px;
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewer-toolbar .page-nav span {
+  margin: 0 10px;
+  color: var(--text-secondary);
+}
+
+.viewer-toolbar .zoom-controls {
+  display: flex;
+  align-items: center;
+}
+
+.viewer-toolbar .zoom-controls button {
+  margin: 0 5px;
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewer-canvas-container {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #333;
+  min-height: 300px;
+  position: relative;
+}
+
+.viewer-canvas-container img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.viewer-floating-toolbar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--bg-surface);
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  gap: 8px;
+}
+
+.viewer-floating-toolbar button {
+  padding: 5px 10px;
+  background: none;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Right Panel (Tools) */
+.tools-panel {
+  width: 250px;
+  background-color: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  padding: 10px;
+}
+
+.tools-panel .tab {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tools-panel .tab.active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Properties tab content */
+.properties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.properties-grid label {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.properties-grid input {
+  width: 100%;
+  padding: 5px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.properties-grid .ocr-button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Result highlights */
+.search-highlight {
+  position: absolute;
+  pointer-events: none;
+  background-color: rgba(255, 255, 0, 0.4);
+  border: 1px solid orange;
+}
+
+/* Main layout */
+.main-layout {
+  display: flex;
+  height: calc(100vh - 60px);
+}

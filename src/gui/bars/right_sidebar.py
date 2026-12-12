@@ -1,17 +1,6 @@
-import os
+from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 
-from PySide6.QtCore import QSize, Signal
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QStackedWidget, QTabBar, QVBoxLayout, QWidget
-
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "right_sidebar"))
-ICON_INDEX = os.path.join(ICON_DIR, "index.svg")
-ICON_READ = os.path.join(ICON_DIR, "read.svg")
-
-class RightSidebar(QWidget):
-    tab_changed = Signal(int)
-    
+class RightSidebar(QWidget):   
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMaximumWidth(600)
@@ -23,23 +12,9 @@ class RightSidebar(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        self.tabs = QTabBar()
-        self.tabs.setObjectName("toolsTabBar")
-        self.tabs.setDrawBase(False)
-        self.tabs.setIconSize(QSize(16, 16))
-        
-        self.tabs.addTab("Read")
-        self.tabs.addTab("Index")
-        self.tabs.setTabIcon(0, QIcon(ICON_READ))
-        self.tabs.setTabIcon(1, QIcon(ICON_INDEX))
-        
-        layout.addWidget(self.tabs)
-
         self.stack = QStackedWidget()
         layout.addWidget(self.stack, 1)
 
-        self.tabs.currentChanged.connect(self.tab_changed.emit)
-        
     def set_active_panel(self, panel):
         if not panel:
             return

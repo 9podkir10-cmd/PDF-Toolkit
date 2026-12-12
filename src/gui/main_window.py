@@ -30,7 +30,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._connect_signals()
         self._update_sidebar_visibility(self.stack.currentIndex())
-        self._on_tab_changed(0)
+        self._on_mode_changed(0)
 
     def _connect_signals(self):
         self.app_state.state_changed.connect(self._on_state_changed)
@@ -43,7 +43,7 @@ class MainWindow(QMainWindow):
         self.title_bar.export_requested.connect(self._open_export_dialog)
         self.title_bar.split_requested.connect(self._open_split_dialog) 
         self.primary_sidebar.file_double_clicked.connect(self._handle_global_path)
-        self.right_sidebar.tab_changed.connect(self._on_tab_changed)
+        self.title_bar.mode_changed.connect(self._on_mode_changed)
         self.settings_page.templates_changed.connect(self.viewer_page.update_templates_combo)
 
     def _build_ui(self):
@@ -209,7 +209,7 @@ class MainWindow(QMainWindow):
         # Возвращаемся в режим READ
         self.app_state.set_mode("read")            
 
-    def _on_tab_changed(self, index: int):
+    def _on_mode_changed(self, index: int):
         mode = "read" if index == 0 else "index"
         self.app_state.set_mode(mode) 
         
