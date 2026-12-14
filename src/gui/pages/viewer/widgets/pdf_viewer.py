@@ -1,4 +1,4 @@
-import os
+import os, sys
 
 from PySide6.QtCore import Qt, Signal, QRectF, QPointF, QElapsedTimer
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut, QPainter, QPixmap, QPen, QBrush, QColor
@@ -10,17 +10,22 @@ from PySide6.QtWidgets import (
 from backend.pdf_viewer.pdf_service import PDFViewerService
 from backend.constants import RENDER_DPI
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "..", "..", "assets", "icons"))
-ICON_LEFT = os.path.join(ICONS_DIR, "arrows/left_arrow.svg")
-ICON_RIGHT = os.path.join(ICONS_DIR, "arrows/right_arrow.svg")
-ICON_MINUS = os.path.join(ICONS_DIR, "pdf_viewer/minus.svg")
-ICON_PLUS = os.path.join(ICONS_DIR, "pdf_viewer/plus.svg")
-ICON_FIT = os.path.join(ICONS_DIR, "pdf_viewer/page_fit.svg")
-ICON_FIT_WIDTH = os.path.join(ICONS_DIR, "pdf_viewer/fit_width.svg")
-ICON_HAND = os.path.join(ICONS_DIR, "pdf_viewer/hand.svg")
-ICON_CURSOR = os.path.join(ICONS_DIR, "pdf_viewer/cursor.svg")
+def resource_path(relative_path):
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    else:
+        base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+        return os.path.join(base_path, relative_path)
 
+ICONS_DIR = resource_path("assets/icons")
+ICON_LEFT = os.path.join(ICONS_DIR, "arrows", "left_arrow.svg")
+ICON_RIGHT = os.path.join(ICONS_DIR, "arrows", "right_arrow.svg")
+ICON_MINUS = os.path.join(ICONS_DIR, "pdf_viewer", "minus.svg")
+ICON_PLUS = os.path.join(ICONS_DIR, "pdf_viewer", "plus.svg")
+ICON_FIT = os.path.join(ICONS_DIR, "pdf_viewer", "page_fit.svg")
+ICON_FIT_WIDTH = os.path.join(ICONS_DIR, "pdf_viewer", "fit_width.svg")
+ICON_HAND = os.path.join(ICONS_DIR, "pdf_viewer", "hand.svg")
+ICON_CURSOR = os.path.join(ICONS_DIR, "pdf_viewer", "cursor.svg")
 
 class BasePDFGraphicsView(QGraphicsView):
     page_changed = Signal(int, int) 
@@ -143,23 +148,27 @@ class BasePDFGraphicsView(QGraphicsView):
             rect.setBrush(QBrush(Qt.transparent))
             rect.setPen(QPen(Qt.transparent, 1))
 
-    def _copy_selection_to_clipboard(self):
+    def get_selected_text(self) -> str:
         if self._selection_start is None or self._selection_end is None:
-            return
+            return ""
 
         start = min(self._selection_start, self._selection_end)
         end = max(self._selection_start, self._selection_end)
 
         selected_text = ""
         prev_word = None
-        
+
         for i in range(start, end + 1):
             char, _, word = self._all_chars[i]
             if prev_word and word != prev_word:
                 selected_text += " "
             selected_text += char.char
             prev_word = word
-            
+
+        return selected_text.strip()
+
+    def _copy_selection_to_clipboard(self):
+        selected_text = self.get_selected_text()
         if selected_text:
             QApplication.clipboard().setText(selected_text)
 

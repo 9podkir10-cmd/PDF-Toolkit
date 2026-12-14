@@ -20,6 +20,7 @@ class ScanProfile(BaseModel):
     duplex: bool = Field(False, description="Двустороннее сканирование")
 
 class Config(BaseModel):
+    bert_model_path: str = Field(default="", description="Путь к папке с моделью BERT (ONNX)")
     ocr_path: str = Field("", description="Путь к исполняемому файлу Tesseract OCR")
     language: str = Field("rus+eng", description="Язык распознавания: rus+eng / rus / eng")
     ocr_storage_enabled: bool = Field(False, description="Сохранять ли результаты OCR в локальное хранилище")

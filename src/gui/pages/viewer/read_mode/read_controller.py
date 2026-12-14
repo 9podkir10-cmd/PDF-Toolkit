@@ -1,4 +1,4 @@
-import os
+import os, sys
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import QPushButton
@@ -6,9 +6,15 @@ from PySide6.QtWidgets import QPushButton
 from .read_tool import ReadTool
 from .read_panel import ReadToolsPanel
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "..", "..", "assets", "icons"))
-ICON_MARKER = os.path.join(ICONS_DIR, "pdf_viewer/marker.svg")
+def resource_path(relative_path):
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    else:
+        base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+        return os.path.join(base_path, relative_path)
+
+ICONS_DIR = resource_path("assets/icons")
+ICON_MARKER = os.path.join(ICONS_DIR, "pdf_viewer", "marker.svg")
 
 class ReadModeController(QObject):
     marker_created = Signal(object)
@@ -25,7 +31,6 @@ class ReadModeController(QObject):
         self._connect_internals()
 
     def _connect_internals(self):
-        self.panel.clear_markers_requested.connect(self.read_tool.clear_markers)
         self.read_tool.marker_created.connect(self.marker_created.emit)
 
     def activate(self):

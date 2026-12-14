@@ -13,49 +13,25 @@ QToolTip {
 /* =========================================================
    2. ОСНОВНЫЕ КОНТЕЙНЕРЫ И САЙДБАРЫ
    ========================================================= */
-/* Основной контент */
-#mainContent {
-    background-color: #1e1e1e;
-}
+#mainContent { background-color: #1e1e1e; }
+#sidebar { background-color: #181818; }
 
-/* Первый сайдбар (с иконками) */
-#sidebar {
-    background-color: #181818;
-}
-
-/* Кнопки первого сайдбара */
 #sidebar QPushButton {
     border: none;
     background-color: transparent;
     border-radius: 8px;
 }
+#sidebar QPushButton:hover { background-color: #2d3748; }
+#sidebar QPushButton[active="true"] { background-color: #1a56db; }
+#sidebar QPushButton[active="true"]:hover { background-color: #1e3a8a; }
 
-#sidebar QPushButton:hover {
-    background-color: #2d3748;
-}
-
-#sidebar QPushButton[active="true"] {
-    background-color: #1a56db;
-}
-
-#sidebar QPushButton[active="true"]:hover {
-    background-color: #1e3a8a;
-}
-
-/* Второй сайдбар (с контентом) */
 #PrimarySidebar {
     background-color: #181818;
-    border: none; 
+    border: none;
 }
 
-/* Линия-разделитель (ручка QSplitter) */
-QSplitter::handle:horizontal {
-    background-color: #333333;
-}
-
-QSplitter::handle:horizontal:hover {
-    background-color: #007acc;
-}
+QSplitter::handle:horizontal { background-color: #333333; }
+QSplitter::handle:horizontal:hover { background-color: #007acc; }
 
 /* =========================================================
    3. TITLE BAR (ВЕРХНЯЯ ПАНЕЛЬ ОКНА)
@@ -69,33 +45,9 @@ QSplitter::handle:horizontal:hover {
     width: 46px;
     height: 32px;
 }
-
-#customTitleBar QPushButton:hover {
-    background-color: #444444;
-}
-
-#customTitleBar #btnClose:hover {
-    background-color: #e81123;
-}
-
-#customTitleBar #btnClose:pressed {
-    background-color: #c50f1f;
-}
-
-/* Строка пути в TitleBar */
-QLineEdit#searchEdit {
-    background-color: #1e1e1e;
-    color: #cccccc;
-    border: 1px solid #333333;
-    border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 12px;
-}
-
-QLineEdit#searchEdit:focus {
-    border: 1px solid #007acc;
-    background-color: #252526;
-}
+#customTitleBar QPushButton:hover { background-color: #444444; }
+#customTitleBar #btnClose:hover { background-color: #e81123; }
+#customTitleBar #btnClose:pressed { background-color: #c50f1f; }
 
 /* =========================================================
    4. EXPLORER (ДЕРЕВО ФАЙЛОВ)
@@ -104,7 +56,6 @@ QLineEdit#searchEdit:focus {
     background-color: #181818;
     border-bottom: 1px solid #2b2b2b;
 }
-
 #explorerTitle {
     font-size: 11px;
     font-weight: bold;
@@ -112,80 +63,45 @@ QLineEdit#searchEdit:focus {
     text-transform: uppercase;
     letter-spacing: 1px;
 }
-
-#fileExplorer {
-    background-color: #181818;
-}
+#fileExplorer { background-color: #181818; }
 
 QTreeView {
     background-color: #181818;
     color: #cccccc;
     border: none;
     outline: 0;
-    show-decoration-selected: 0; /* Убирает лишние полоски выделения */
+    show-decoration-selected: 0;
 }
-
-QTreeView::item {
-    height: 24px;
-    padding-left: 4px;
-}
-
-QTreeView::item:hover {
-    background-color: #2a2d2e;
-}
-
-QTreeView::item:selected {
-    background-color: #37373d;
-    color: #ffffff;
-}
-
-QTreeView::branch {
-    background: transparent;
-}
+QTreeView::item { height: 24px; padding-left: 4px; }
+QTreeView::item:hover { background-color: #2a2d2e; }
+QTreeView::item:selected { background-color: #37373d; color: #ffffff; }
+QTreeView::branch { background: transparent; }
 
 /* =========================================================
-   5. PDF VIEWER TOOLBAR (ПАНЕЛЬ ИНСТРУМЕНТОВ PDF)
+   5. PDF VIEWER TOOLBAR
    ========================================================= */
 #pdfTopToolbar {
     background-color: #1e1e1e;
     border-bottom: 1px solid #333333;
 }
+#pdfTopToolbar QLabel { color: #cccccc; font-size: 12px; }
 
-#pdfTopToolbar QLabel {
-    color: #cccccc;
-    font-size: 12px;
-}
-
-/* Кнопки с иконками (стрелки, плюс, минус, рука, курсор) */
 #pdfTopToolbar QPushButton {
     border: none;
     background-color: transparent;
     border-radius: 4px;
 }
+#pdfTopToolbar QPushButton:hover { background-color: #333333; }
+#pdfTopToolbar QPushButton:checked { background-color: #37373d; color: #ffffff; }
 
-#pdfTopToolbar QPushButton:hover {
-    background-color: #333333;
-}
-
-/* Состояние "нажато" для режимов (Рука, Курсор, Замок) */
-#pdfTopToolbar QPushButton:checked {
-    background-color: #37373d;
-    color: #ffffff;
-}
-
-/* Спинбокс (номер страницы) */
 #pdfTopToolbar QSpinBox {
     background-color: #2d2d2d;
     color: #cccccc;
     border: 1px solid transparent;
     border-radius: 4px;
 }
+#pdfTopToolbar QSpinBox:focus { border: 1px solid #007acc; }
 
-#pdfTopToolbar QSpinBox:focus {
-    border: 1px solid #007acc;
-}
-
-/* Комбобокс (зум) */
 #pdfTopToolbar QComboBox {
     background-color: #2d2d2d;
     color: #cccccc;
@@ -193,17 +109,9 @@ QTreeView::branch {
     border-radius: 4px;
     padding-left: 6px;
 }
+#pdfTopToolbar QComboBox:hover { background-color: #3c3c3c; }
+#pdfTopToolbar QComboBox::drop-down { border: none; width: 20px; }
 
-#pdfTopToolbar QComboBox:hover {
-    background-color: #3c3c3c;
-}
-
-#pdfTopToolbar QComboBox::drop-down {
-    border: none;
-    width: 20px;
-}
-
-/* Выпадающий список зума */
 #pdfTopToolbar QComboBox QAbstractItemView {
     background-color: #252526;
     color: #cccccc;
@@ -211,18 +119,17 @@ QTreeView::branch {
     border: 1px solid #333333;
 }
 
-/* --- Панель инструментов (Right Sidebar) --- */
+/* =========================================================
+   6. RIGHT SIDEBAR И ПАНЕЛИ
+   ========================================================= */
 #rightSidebar {
     background-color: #181818;
     border-left: 1px solid #333333;
 }
-
-/* --- Вкладки (Mode Tabs) --- */
 #toolsTabBar {
     background-color: #181818;
     border-bottom: 1px solid #333333;
 }
-
 #toolsTabBar::tab {
     background-color: transparent;
     color: #888888;
@@ -232,15 +139,9 @@ QTreeView::branch {
     border-bottom: 2px solid transparent;
     font-weight: bold;
 }
+#toolsTabBar::tab:hover { color: #cccccc; }
+#toolsTabBar::tab:selected { color: #ffffff; border-bottom: 2px solid #007acc; }
 
-#toolsTabBar::tab:hover {
-    color: #cccccc;
-}
-
-#toolsTabBar::tab:selected {
-    color: #ffffff;
-    border-bottom: 2px solid #007acc; /* Синяя полоска под активной вкладкой */
-}
 #rightSidebarTitle {
     font-size: 11px;
     font-weight: bold;
@@ -251,29 +152,18 @@ QTreeView::branch {
 }
 
 /* =========================================================
-   6. BATCH PREVIEW (Сканирование)
+   7. BATCH PREVIEW (СКАНИРОВАНИЕ)
    ========================================================= */
-#batchPreviewWidget {
-    background-color: #1e1e1e;
-}
-
+#batchPreviewWidget { background-color: #1e1e1e; }
 #batchTitle {
     font-size: 14px;
     font-weight: bold;
     color: #cccccc;
     padding-bottom: 10px;
 }
+#batchScrollArea { border: none; background-color: transparent; }
+#batchScrollContent { background-color: transparent; }
 
-/* Скролл-зона */
-#batchScrollArea {
-    border: none;
-    background-color: transparent;
-}
-#batchScrollContent {
-    background-color: transparent;
-}
-
-/* Заголовок группы документов */
 #scanDocTitle {
     font-size: 13px;
     font-weight: bold;
@@ -283,40 +173,44 @@ QTreeView::branch {
     padding-bottom: 5px;
     border-bottom: 1px solid #333333;
 }
-
-/* Миниатюра страницы */
 #scanThumbnail {
-    background-color: #252526; /* Темный фон карточки */
-    border: 2px solid #333333; /* Рамка */
-    border-radius: 6px;        /* Скругленные углы */
+    background-color: #252526;
+    border: 2px solid #333333;
+    border-radius: 6px;
     padding: 5px;
 }
+#scanThumbnail:hover { border: 2px solid #007acc; background-color: #2d2d2d; }
 
-/* Эффект при наведении на миниатюру */
-#scanThumbnail:hover {
-    border: 2px solid #007acc; /* Синяя рамка как в VS Code */
-    background-color: #2d2d2d; 
-}
-
-/* Стилизация скроллбара (как в VS Code) */
+/* =========================================================
+   8. СКРОЛЛБАРЫ
+   ========================================================= */
 QScrollBar:vertical {
     border: none;
     background: #1e1e1e;
     width: 10px;
-    margin: 0px 0px 0px 0px;
+    margin: 0px;
 }
 QScrollBar::handle:vertical {
     background: #424242;
     min-height: 20px;
     border-radius: 5px;
 }
-QScrollBar::handle:vertical:hover {
-    background: #4f4f4f;
+QScrollBar::handle:vertical:hover { background: #4f4f4f; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { border: none; background: none; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
+
+/* =========================================================
+   9. ПОИСК (СТРОКА И РЕЗУЛЬТАТЫ)
+   ========================================================= */
+QLineEdit#modernSearchInput {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 15px;
+    padding: 6px 10px;
+    padding-left: 30px;
+    font-size: 13px;
 }
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-    border: none;
-    background: none;
-}
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
-    background: none;
-}
+QLineEdit#modernSearchInput:hover { background-color: #333333; border: 1px solid #4a4a4a; }
+QLineEdit#modernSearchInput:focus { background-color: #1e1e1e; border: 1px solid #007acc; }
+QLineEdit#modernSearchInput QToolButton { background: transparent; border: none; }

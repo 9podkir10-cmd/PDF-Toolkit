@@ -29,7 +29,7 @@ class IndexToolsPanel(QWidget):
         layout.setSpacing(10)
 
         ocr_row = QHBoxLayout()
-        self.ocr_button = QPushButton("Распознать выделенную область")
+        self.ocr_button = QPushButton("Recognize selected zone")
         self.ocr_button.setMinimumHeight(40)
         self.ocr_button.setEnabled(False)
         self.ocr_button.clicked.connect(self.ocr_requested.emit)
@@ -40,27 +40,27 @@ class IndexToolsPanel(QWidget):
         ocr_row.addWidget(self.auto_ocr_checkbox, 1)
         layout.addLayout(ocr_row)
 
-        self.clear_button = QPushButton("Отменить выделение")
+        self.clear_button = QPushButton("Deselect")
         self.clear_button.setToolTip("Esc")
         self.clear_button.setMinimumHeight(40)
         self.clear_button.clicked.connect(self.clear_requested.emit)
         layout.addWidget(self.clear_button)
         layout.addSpacing(10)
 
-        self.ocr_info = QLabel("Выделено областей: 0")
+        self.ocr_info = QLabel("Number of selected zones: 0")
         layout.addWidget(self.ocr_info)
         
         self.result_text = QPlainTextEdit()
-        self.result_text.setPlaceholderText("Здесь появится распознанный текст...")
+        self.result_text.setPlaceholderText("Recognized text will appear here...")
         layout.addWidget(self.result_text, 1)
 
-        layout.addWidget(QLabel("Шаблон переименования:"))
+        layout.addWidget(QLabel("Rename template:"))
         self.template_combo = QComboBox()
-        self.template_combo.addItem("Не использовать", -1)
+        self.template_combo.addItem("None", -1)
         self.template_combo.currentIndexChanged.connect(self._on_combo_changed)
         layout.addWidget(self.template_combo)
 
-        layout.addWidget(QLabel("Имя файла"))
+        layout.addWidget(QLabel("Filename"))
         self.filename_edit = QLineEdit()
         layout.addWidget(self.filename_edit)
 
@@ -78,7 +78,7 @@ class IndexToolsPanel(QWidget):
         self.ocr_button.setEnabled(not running and "0" not in self.ocr_info.text())
 
     def set_zones_count(self, count: int):
-        self.ocr_info.setText(f"Выделено областей: {count}")
+        self.ocr_info.setText(f"Number of selected zones: {count}")
         self.ocr_button.setEnabled(count > 0)
 
     def set_result_text(self, text: str):
@@ -99,7 +99,7 @@ class IndexToolsPanel(QWidget):
     def update_templates(self, templates, selected_idx):
         self.template_combo.blockSignals(True)
         self.template_combo.clear()
-        self.template_combo.addItem("Не использовать", -1)
+        self.template_combo.addItem("None", -1)
         for idx, tpl in enumerate(templates):
             self.template_combo.addItem(tpl.name or tpl.pattern, idx)
             

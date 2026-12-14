@@ -1,5 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_all
 
+onnx_datas, onnx_binaries, onnx_hidden = collect_all('onnxruntime')
+trans_datas, trans_binaries, trans_hidden = collect_all('transformers')
+fitz_datas, fitz_binaries, fitz_hidden = collect_all('fitz') 
 
 a = Analysis(
     ['main.py'],
@@ -7,16 +11,21 @@ a = Analysis(
     binaries=[
         ('dlls/libzbar-64.dll', '.'),
         ('dlls/libiconv.dll', '.'),
-    ],
+    ] + onnx_binaries + trans_binaries + fitz_binaries, 
     datas=[
-        (r'assets/icon.ico', '.'),
-        (r'assets/icons', '.'),
-    ],
-    hiddenimports=['pytesseract'],
+        (r'assets', 'assets'),
+    ] + onnx_datas + trans_datas + fitz_datas,
+    hiddenimports=[
+        'pytesseract',
+        'onnxruntime',
+        'transformers',
+        'fitz', 
+        'tokenizers',
+    ] + onnx_hidden + trans_hidden + fitz_hidden,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['torch', 'tensorflow'],
     noarchive=False,
     optimize=0,
 )

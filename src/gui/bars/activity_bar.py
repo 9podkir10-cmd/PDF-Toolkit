@@ -1,11 +1,19 @@
 import os
+import sys
 
 from PySide6.QtCore import QSize, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICON_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "assets", "icons", "activity_bar"))
+
+def resource_path(relative_path):
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    else:
+        base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        return os.path.join(base_path, relative_path)
+
+ICON_DIR = resource_path("assets/icons/activity_bar")
 ICON_DASHBOARD = os.path.join(ICON_DIR, "dashboard.svg")
 ICON_SCAN      = os.path.join(ICON_DIR, "scan.svg")
 ICON_VIEWER    = os.path.join(ICON_DIR, "viewer.svg")

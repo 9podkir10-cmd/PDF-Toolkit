@@ -27,9 +27,10 @@ class ConfigService:
     def is_ocr_storage_enabled(self) -> bool:
         return self._load().ocr_storage_enabled
 
-    def update_main_settings(self, ocr_path: str, language: str, ocr_storage_enabled: bool) -> bool:
+    def update_main_settings(self, ocr_path: str, language: str, ocr_storage_enabled: bool, bert_model_path: str) -> bool:
         config = self._load()
         config.ocr_path = ocr_path
+        config.bert_model_path = bert_model_path
         config.language = language
         config.ocr_storage_enabled = ocr_storage_enabled
         return self._save()

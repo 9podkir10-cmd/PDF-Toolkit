@@ -37,15 +37,26 @@ class SettingsPage(QWidget):
         form = QFormLayout()
         form.setSpacing(15)
 
-        # ---- OCR Engine ----
-        self.input_edit = QLineEdit()
-        self.input_button = QPushButton("Browse")
-        self.input_button.clicked.connect(self._browse_ocr_file)
-        input_layout = QHBoxLayout()
-        input_layout.addWidget(self.input_edit)
-        input_layout.addWidget(self.input_button)
-        form.addRow("OCR-Engine:", input_layout)
+        # ---- BERT Encoder ----
+        self.bert_edit = QLineEdit()
+        self.bert_edit.editingFinished.connect(self._save_current_settings) 
+        self.bert_button = QPushButton("Browse")
+        self.bert_button.clicked.connect(self._browse_bert_file)
+        bert_layout = QHBoxLayout()
+        bert_layout.addWidget(self.bert_edit)
+        bert_layout.addWidget(self.bert_button)
+        form.addRow("BERT model folder:", bert_layout)
 
+        # ---- OCR Engine ----
+        self.ocr_edit = QLineEdit()
+        self.ocr_edit.editingFinished.connect(self._save_current_settings) 
+        self.ocr_button = QPushButton("Browse")
+        self.ocr_button.clicked.connect(self._browse_ocr_file)
+        ocr_layout = QHBoxLayout()
+        ocr_layout.addWidget(self.ocr_edit)
+        ocr_layout.addWidget(self.ocr_button)
+        form.addRow("OCR-Engine:", ocr_layout)
+ 
         # ---- OCR Storage ----
         self.ocr_storage_checkbox = QCheckBox("Enable OCR Storage")
         self.ocr_storage_checkbox.setToolTip("If enabled, OCR results will be stored locally.")
@@ -128,11 +139,18 @@ class SettingsPage(QWidget):
 
     def _apply_initial_settings(self):
         config = self.config_service.get_config()
+        
+        # Загружаем BERT
+        bert_path = getattr(config, 'bert_model_path', '')
+        self.bert_edit.setText(bert_path)
+
+        # Загружаем OCR
         ocr_path = config.ocr_path
+        self.ocr_edit.setText(ocr_path)
+        
         saved_lang = config.language
         storage_enabled = config.ocr_storage_enabled
 
-        self.input_edit.setText(ocr_path)
         self.ocr_storage_checkbox.blockSignals(True)
         self.ocr_storage_checkbox.setChecked(storage_enabled)
         self.ocr_storage_checkbox.blockSignals(False)
@@ -142,6 +160,16 @@ class SettingsPage(QWidget):
         if btn:
             btn.setChecked(True)
 
+    def _browse_bert_file(self):
+        folder_path = QFileDialog.getExistingDirectory(
+            self,
+            "Выберите папку с моделью BERT (ONNX)",
+            ""
+        )
+        if folder_path:
+            self.bert_edit.setText(folder_path)
+            self._save_current_settings()
+
     def _browse_ocr_file(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
@@ -150,7 +178,7 @@ class SettingsPage(QWidget):
             "Executables (*.exe)"
         )
         if file_path:
-            self.input_edit.setText(file_path)
+            self.ocr_edit.setText(file_path)
             self._save_current_settings()
 
     def _language_selected(self, _id):
@@ -397,16 +425,23 @@ class SettingsPage(QWidget):
                 "duplex": duplex_check.isChecked(),
             }
         return None
-
+    
     def _save_current_settings(self):
-        ocr_path = self.input_edit.text().strip()
+        bert_path = self.bert_edit.text().strip()
+        ocr_path = self.ocr_edit.text().strip()
+        
         lang_id = self.button_group.checkedId()
-        ocr_storage_enabled = self.ocr_storage_checkbox.isChecked()
-
         if lang_id == -1:
             lang_id = 0
         lang_str = self.config_service.id_to_lang_string(lang_id)
+        ocr_storage_enabled = self.ocr_storage_checkbox.isChecked()
 
-        success = self.config_service.update_main_settings(ocr_path, lang_str, ocr_storage_enabled)
+        success = self.config_service.update_main_settings(
+            ocr_path=ocr_path, 
+            language=lang_str, 
+            ocr_storage_enabled=ocr_storage_enabled,
+            bert_model_path=bert_path
+        )
+        
         if not success:
             QMessageBox.critical(self, "Error", "Failed to save configuration!")

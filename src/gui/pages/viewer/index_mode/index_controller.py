@@ -1,4 +1,4 @@
-import os
+import os, sys
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
@@ -8,10 +8,16 @@ from backend.indexing.indexing_service import IndexingService
 from .index_panel import IndexToolsPanel
 from .index_tool import IndexTool
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ICONS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "..", "..", "..", "assets", "icons"))
-ICON_LOCK = os.path.join(ICONS_DIR, "pdf_viewer/lock.svg")
-ICON_LOCK_OPEN = os.path.join(ICONS_DIR, "pdf_viewer/lock_open.svg")
+def resource_path(relative_path):
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    else:
+        base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+        return os.path.join(base_path, relative_path)
+
+ICONS_DIR = resource_path("assets/icons")
+ICON_LOCK = os.path.join(ICONS_DIR, "pdf_viewer", "lock.svg")
+ICON_LOCK_OPEN = os.path.join(ICONS_DIR, "pdf_viewer", "lock_open.svg")
 
 class IndexModeController(QObject):
     region_drawn = Signal(object)

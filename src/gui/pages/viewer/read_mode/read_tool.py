@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt, Signal, QObject
+from PySide6.QtCore import Qt, Signal, QObject, QTimer
 from PySide6.QtGui import QPainterPath, QPen, QColor
 from PySide6.QtWidgets import QGraphicsView, QGraphicsPathItem
 from ..widgets.base_tool import BaseTool
@@ -14,9 +14,8 @@ class ReadTool(BaseTool, QObject):
         self.is_marker_active = False
         self.current_drawing_path = None
         self.current_marker = None
-        self.markers = [] 
 
-        self.marker_color = QColor(255, 0, 0, 200) 
+        self.marker_color = QColor(255, 0, 0, 150)
         self.pen_width = 12 
 
     def activate(self):
@@ -51,43 +50,39 @@ class ReadTool(BaseTool, QObject):
             self.current_marker.setPath(self.current_drawing_path)
             
             self.view.scene.addItem(self.current_marker)
-            
-        return True
+            return True
+        return False
 
     def mouse_move(self, event):
-        if not self.is_marker_active:
+        if not self.is_marker_active or not self.is_drawing:
             return False
 
-        if self.is_drawing and self.current_marker and self.current_drawing_path:
+        if self.current_marker and self.current_drawing_path:
             scene_pos = self.view.mapToScene(event.pos())
             self.current_drawing_path.lineTo(scene_pos)
             self.current_marker.setPath(self.current_drawing_path)
-            
-        return True
+            return True
+        return False
 
     def mouse_release(self, event):
-        if not self.is_marker_active:
+        if not self.is_marker_active or not self.is_drawing:
             return False
 
-        if event.button() == Qt.LeftButton and self.is_drawing:
+        if event.button() == Qt.LeftButton:
             self.is_drawing = False
+            
             if self.current_marker and self.current_drawing_path.length() > 5:
-                self.markers.append(self.current_marker)
-                self.marker_created.emit(self.current_marker)
-            else:
-                self._finish_drawing()
+                marker_to_fade = self.current_marker
+                QTimer.singleShot(1500, lambda: self._remove_temporary_marker(marker_to_fade))
                 
             self.current_marker = None
             self.current_drawing_path = None
-            
-        return True
+            return True
+        return False
 
-    def clear_markers(self):
-        for marker in self.markers:
-            if marker.scene():
-                self.view.scene.removeItem(marker)
-        self.markers.clear()
-        self._finish_drawing()
+    def _remove_temporary_marker(self, marker):
+        if marker and marker.scene():
+            self.view.scene.removeItem(marker)
 
     def _finish_drawing(self):
         if self.current_marker and self.current_marker.scene():

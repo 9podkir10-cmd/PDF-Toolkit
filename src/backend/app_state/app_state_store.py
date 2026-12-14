@@ -39,33 +39,26 @@ class AppStateStore(QObject, metaclass=QSingleton):
         self.machine.start()
 
     def _on_enter_read(self):
-        """При входе в READ: working_path всегда равен original_path."""
         if self._state.original_path:
             self._state.working_path = self._state.original_path
             self._emit_update()
 
     def _on_enter_index(self):
-        """При входе в INDEX: проверяем необходимость нормализации."""
         if not self._state.original_path:
             return
         
         if self._state.type == SourceType.FOLDER:
             if self._state.working_path and self._state.working_path.endswith("_hardlink"):
-                # Уже нормализовано — просто обновляем сигнал
                 self._emit_update()
             elif self._is_normalizing:
-                # Нормализация уже запущена — не эмитим сигнал повторно
                 return
             else:
-                # Требуется нормализация — испускаем сигнал
                 self._is_normalizing = True
                 self.normalization_required.emit(self._state.original_path)
         else:
-            # Для файла нормализация не требуется
             self._emit_update()
 
     def set_normalized_path(self, normalized_path: str):
-        """Вызывается после успешной нормализации (из MainWindow/ViewerPage)."""
         if self._state.original_path:
             self._state.working_path = normalized_path
             self._is_normalizing = False
