@@ -6,8 +6,11 @@ import pymupdf
 import onnxruntime as ort
 from backend.config import get_config_service
 
+MAX_PAGES_FOR_SEMANTIC = 30
+
+
 class LocalEmbedder:
-    def __init__(self, model_dir: str, batch_size: int = 32):
+    def __init__(self, model_dir: str, batch_size: int = 8):
         if not os.path.isdir(model_dir):
             raise ValueError(f"Папка с моделью не найдена: {model_dir}")
 
@@ -20,7 +23,11 @@ class LocalEmbedder:
             if not os.path.exists(onnx_path):
                 raise FileNotFoundError(f"В папке {model_dir} не найден ONNX-файл.")
 
-        self.session = ort.InferenceSession(onnx_path, providers=['CPUExecutionProvider'])
+        session_options = ort.SessionOptions()
+        session_options.enable_cpu_mem_arena = False
+        session_options.intra_op_num_threads = 2
+
+        self.session = ort.InferenceSession(onnx_path, sess_options=session_options, providers=["CPUExecutionProvider"])
         self.batch_size = batch_size
 
     def embed(self, texts: list[str], is_query: bool = False, progress_cb=None) -> np.ndarray:
@@ -50,6 +57,7 @@ class LocalEmbedder:
             all_emb.append(emb / np.clip(norms, 1e-9, None))
             if progress_cb:
                 progress_cb(min(i + self.batch_size, total), total)
+            del inputs, last_hidden, mask, summed, counts, emb, norms
         return np.vstack(all_emb)
 
 
@@ -86,27 +94,35 @@ class SemanticSearchService:
             return cached["chunks"]
 
         doc = pymupdf.open(pdf_path)
-        chunks = []
-        
-        for page_num, page in enumerate(doc):
-            blocks = page.get_text("blocks")
-            for block in blocks:
-                text = block[4].strip()
-                if len(text) < 50:
-                    continue
-                
-                sub_texts = self._split_large_text(text)
-                for sub in sub_texts:
-                    if len(sub) < 50:
+        try:
+            if doc.page_count > MAX_PAGES_FOR_SEMANTIC:
+                self._cache[pdf_path] = {
+                    "mtime": mtime,
+                    "chunks": [],
+                    "embeddings": np.zeros((0,), dtype=np.float32),
+                }
+                return []
+
+            chunks = []
+            for page_num, page in enumerate(doc):
+                blocks = page.get_text("blocks")
+                for block in blocks:
+                    text = block[4].strip()
+                    if len(text) < 50:
                         continue
-                    chunks.append({
-                        "id": f"p{page_num}_b{len(chunks)}",
-                        "text": sub,
-                        "page": page_num + 1,
-                        "bbox": (block[0], block[1], block[2], block[3]),
-                        "file_path": pdf_path,
-                    })
-        doc.close()
+                    sub_texts = self._split_large_text(text)
+                    for sub in sub_texts:
+                        if len(sub) < 50:
+                            continue
+                        chunks.append({
+                            "id": f"p{page_num}_b{len(chunks)}",
+                            "text": sub,
+                            "page": page_num + 1,
+                            "bbox": (block[0], block[1], block[2], block[3]),
+                            "file_path": pdf_path,
+                        })
+        finally:
+            doc.close()
 
         if not chunks:
             return []
@@ -144,10 +160,11 @@ class SemanticSearchService:
 
     def search(self, query: str, pdf_path: str | None = None, top_k: int = 5) -> list[dict]:
         self._ensure_embedder()
-        
-        if not query.strip(): return []
-        if pdf_path and pdf_path not in self._cache: self.index_document(pdf_path)
+        if not query.strip():
+            return []
 
+        if pdf_path and pdf_path not in self._cache:
+            self.index_document(pdf_path)
 
         query_vec = self.embedder.embed([query], is_query=True)[0]
 
@@ -155,7 +172,10 @@ class SemanticSearchService:
         for path, data in self._cache.items():
             if pdf_path and path != pdf_path:
                 continue
-            sims = np.dot(data["embeddings"], query_vec)
+            embeddings = data["embeddings"]
+            if embeddings.size == 0:
+                continue
+            sims = np.dot(embeddings, query_vec)
             for idx, score in enumerate(sims):
                 if score >= 0.65:
                     chunk = data["chunks"][idx].copy()

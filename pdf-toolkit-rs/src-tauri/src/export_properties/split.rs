@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use lopdf::Document;
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -6,74 +6,60 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
+fn parse_pages_spec(spec: &str, total_pages: u32) -> Result<HashSet<u32>> {
+    let spec = spec.replace(char::is_whitespace, "");
+    ensure!(!spec.is_empty(), "No pages specified. See `split --help`.");
 
-fn parse_page_spec(spec: &str, total_pages: u32) -> Result<Vec<u32>> {
-    let spec = spec.trim().replace(' ', "");
-    if spec.is_empty() {
-        return Ok((1..=total_pages).collect());
-    }
-    if spec.starts_with('f') || spec.starts_with('F') {
-        let n: u32 = spec[1..]
+    let parse_prefix = |rest: &str| -> Result<u32> {
+        let n: u32 = rest
             .parse()
-            .context("После 'f' должно быть число (например, f3)")?;
-        if n == 0 || n > total_pages {
-            anyhow::bail!("Запрошено {} стр., но в файле всего {}.", n, total_pages);
-        }
-        return Ok((1..=n).collect());
+            .context("Expected a number after 'f'/'l' (e.g., 'f2'). See `split --help`.")?;
+        ensure!(
+            n > 0 && n <= total_pages,
+            "Requested {n} pages, but the file only has {total_pages}."
+        );
+        Ok(n)
+    };
+
+    if let Some(rest) = spec.strip_prefix(['f', 'F']) {
+        return Ok((1..=parse_prefix(rest)?).collect());
     }
-    if spec.starts_with('l') || spec.starts_with('L') {
-        let n: u32 = spec[1..]
-            .parse()
-            .context("После 'l' должно быть число (например, l2)")?;
-        if n == 0 || n > total_pages {
-            anyhow::bail!("Запрошено {} стр., но в файле всего {}.", n, total_pages);
-        }
+    if let Some(rest) = spec.strip_prefix(['l', 'L']) {
+        let n = parse_prefix(rest)?;
         return Ok(((total_pages - n + 1)..=total_pages).collect());
     }
 
-    let mut pages = Vec::new();
-    for part in spec.split(',') {
-        let part = part.trim();
-        if part.is_empty() {
-            continue;
-        }
-        if let Some((start_str, end_str)) = part.split_once('-') {
-            let start: u32 = start_str
-                .parse()
-                .with_context(|| format!("Некорректное начало диапазона: {}", start_str))?;
-            let end: u32 = end_str
-                .parse()
-                .with_context(|| format!("Некорректный конец диапазона: {}", end_str))?;
-            if start < 1 || end > total_pages || start > end {
-                anyhow::bail!(
-                    "Некорректный диапазон {}-{}. Допустимые страницы: 1..{}",
-                    start,
-                    end,
-                    total_pages
-                );
+    let mut pages = HashSet::new();
+    for part in spec.split(',').filter(|s| !s.is_empty()) {
+        let (start, end): (u32, u32) = match part.split_once('-') {
+            Some((a, b)) => (
+                a.parse().with_context(|| {
+                    format!("Invalid range start: '{a}'. See `split --help`.")
+                })?,
+                b.parse().with_context(|| {
+                    format!("Invalid range end: '{b}'. See `split --help`.")
+                })?,
+            ),
+            None => {
+                let p = part.parse().with_context(|| {
+                    format!("Invalid page number: '{part}'. See `split --help`.")
+                })?;
+                (p, p)
             }
-            pages.extend(start..=end);
-        } else {
-            let page: u32 = part
-                .parse()
-                .with_context(|| format!("Некорректный номер страницы: {}", part))?;
-            if page < 1 || page > total_pages {
-                anyhow::bail!(
-                    "Страница {} вне допустимого диапазона 1..{}",
-                    page,
-                    total_pages
-                );
-            }
-            pages.push(page);
-        }
+        };
+
+        ensure!(
+            start >= 1 && end <= total_pages && start <= end,
+            "Invalid range {start}-{end}. Valid pages: 1-{total_pages}."
+        );
+        pages.extend(start..=end);
     }
 
-    if pages.is_empty() {
-        anyhow::bail!("Не указано ни одной страницы.");
-    }
+    ensure!(
+        !pages.is_empty(),
+        "No pages specified. See `split --help`."
+    );
 
-    let mut seen = HashSet::new();
-    pages.retain(|&p| seen.insert(p));
     Ok(pages)
 }
 
@@ -83,17 +69,13 @@ pub fn extract_pages(
     pages_spec: &str,
 ) -> Result<PathBuf> {
     let mut doc = Document::load(pdf_path)
-        .with_context(|| format!("Ошибка при открытии PDF {:?}", pdf_path))?;
+        .with_context(|| format!("Failed to open PDF {:?}", pdf_path))?;
 
     let total_pages = doc.get_pages().len() as u32;
-    if total_pages == 0 {
-        anyhow::bail!("PDF-файл не содержит страниц.");
-    }
+    ensure!(total_pages > 0, "File contains no pages.");
 
-    let keep_pages = parse_page_spec(pages_spec, total_pages)?;
-    let all_pages: Vec<u32> = (1..=total_pages).collect();
-    let remove_pages: Vec<u32> = all_pages
-        .into_iter()
+    let keep_pages = parse_pages_spec(pages_spec, total_pages)?;
+    let remove_pages: Vec<u32> = (1..=total_pages)
         .filter(|p| !keep_pages.contains(p))
         .collect();
 
@@ -101,32 +83,36 @@ pub fn extract_pages(
         doc.delete_pages(&remove_pages);
     }
 
-    // doc.prune_objects() удален, чтобы не ломать косвенные ссылки на ресурсы (шрифты, картинки)
+    let out_dir = output_dir
+        .or_else(|| pdf_path.parent().filter(|p| !p.as_os_str().is_empty()))
+        .unwrap_or(Path::new("."));
 
-    let out_dir = output_dir.map(|p| p.to_path_buf()).unwrap_or_else(|| {
-        pdf_path
-            .parent()
-            .unwrap_or_else(|| Path::new("."))
-            .to_path_buf()
-    });
+    fs::create_dir_all(out_dir)
+        .with_context(|| format!("Failed to create directory {:?}", out_dir))?;
 
-    fs::create_dir_all(&out_dir)
-        .with_context(|| format!("Не удалось создать папку {:?}", out_dir))?;
+    let stem = pdf_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("document");
 
-    let stem = pdf_path.file_stem().unwrap_or_default().to_string_lossy();
-    let suffix = pages_spec.replace([' ', ','], "_").replace("--", "-");
-    let final_suffix = if suffix.is_empty() {
-        "extracted".to_string()
+    let clean_spec: String = pages_spec
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == ',' { '_' } else { c })
+        .collect();
+
+    let suffix = if clean_spec.is_empty() {
+        "extracted"
     } else {
-        suffix
+        &clean_spec
     };
-    let final_file = out_dir.join(format!("{}_{}.pdf", stem, final_suffix));
+    let final_file = out_dir.join(format!("{stem}_{suffix}.pdf"));
 
-    // Используем стандартный save() вместо save_with_options для корректного XRef
     doc.save(&final_file)
-        .with_context(|| format!("Ошибка при сохранении файла {:?}", final_file))?;
+        .with_context(|| format!("Failed to save file {:?}", final_file))?;
 
-    println!("Сохранено: {:?}", final_file);
+    println!("Saved: {}", final_file.display());
     Ok(final_file)
 }
 
@@ -137,9 +123,11 @@ pub fn process_all_pdfs(
 ) -> Result<Vec<PathBuf>> {
     let root = directory
         .canonicalize()
-        .with_context(|| format!("Не удалось прочитать директорию {:?}", directory))?;
+        .with_context(|| format!("Failed to read directory {:?}", directory))?;
 
-    let output_root = output_base_dir.map(|p| p.canonicalize().unwrap_or_else(|_| p.to_path_buf()));
+    let output_root = output_base_dir
+        .map(|p| p.canonicalize().or_else(|_| std::path::absolute(p)))
+        .transpose()?;
 
     let pdf_files: Vec<PathBuf> = WalkDir::new(&root)
         .into_iter()
@@ -148,41 +136,37 @@ pub fn process_all_pdfs(
             e.path().is_file()
                 && e.path()
                     .extension()
-                    .map_or(false, |ext| ext.to_string_lossy().to_lowercase() == "pdf")
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
         })
         .filter(|e| {
-            if let Some(ref out_root) = output_root {
-                !e.path().starts_with(out_root)
-            } else {
-                true
-            }
+            output_root
+                .as_ref()
+                .is_none_or(|out_root| !e.path().starts_with(out_root))
         })
         .map(|e| e.path().to_path_buf())
         .collect();
 
     if pdf_files.is_empty() {
-        println!("PDF файлы в указанной директории не найдены.");
+        println!("No PDF files found in the specified directory.");
         return Ok(Vec::new());
     }
 
     let successful_files: Vec<PathBuf> = pdf_files
         .par_iter()
         .filter_map(|pdf_path| {
-            let output_dir = if let Some(ref out_root) = output_root {
+            let output_dir = output_root.as_ref().map(|out_root| {
                 let rel_parent = pdf_path
                     .parent()
                     .unwrap_or(&root)
                     .strip_prefix(&root)
                     .unwrap_or(Path::new(""));
-                Some(out_root.join(rel_parent))
-            } else {
-                None
-            };
+                out_root.join(rel_parent)
+            });
 
             match extract_pages(pdf_path, output_dir.as_deref(), pages_spec) {
                 Ok(out_file) => Some(out_file),
                 Err(e) => {
-                    eprintln!("Ошибка при обработке {:?}: {}", pdf_path, e);
+                    eprintln!("Error processing {:?}: {}", pdf_path, e);
                     None
                 }
             }
