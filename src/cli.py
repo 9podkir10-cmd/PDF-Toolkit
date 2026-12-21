@@ -1,11 +1,8 @@
 import argparse
 import os
+import subprocess
 import sys
 from pathlib import Path
-import subprocess
-
-from backend.barcodes import process_directory, process_single_pdf_file
-from backend.indexing.clear_path import DirectoryNormalizer
 
 
 def get_rust_bin_path() -> Path:
@@ -60,18 +57,11 @@ def main():
         help="Нужные колонки через запятую: id, file_name, parent_directory, file_path, file_size, date_created, date_modified, pages, file_extension, file_name_hyperlink",
     )
 
-    # ПОДКОМАНДА 3: приведение директории в порядок перед индексацией + индексация
-    index_parser = subparsers.add_parser("index", help="Модуль индексации PDF файлов")
-    index_parser.add_argument("-i", "--input", required=True, help="Исходная ПАПКА для сканирования PDF файлов")
+    # ПОДКОМАНДА 3: дедупликация и нормализация директории (Rust CLI)
+    dedup_parser = subparsers.add_parser("dedup", help="Модуль дедупликации и нормализации PDF файлов")
+    dedup_parser.add_argument("-i", "--input", required=True, help="Исходная ПАПКА для сканирования PDF файлов")
 
-    # ПОДКОМАНДА 4: ocr
-    ocr_parser = subparsers.add_parser("ocr", help="Модуль извлечения текста")
-    ocr_parser.add_argument("-i", "--input", help="Путь к PDF-файлу или папке")
-    ocr_parser.add_argument("--ocr", help="Путь к движку распознавания текста (.exe, в будущем обработка нейронок)")
-    ocr_parser.add_argument("-r", "--region", help="Координаты области в формате: x,y,w,h,page")
-    ocr_parser.add_argument("-t", "--template", help="Использовать сохраненный шаблон")
-
-    # ПОДКОМАНДА 5: разделение по штрихкодам
+    # ПОДКОМАНДА 4: разделение по штрихкодам (Rust CLI)
     patch_parser = subparsers.add_parser("patch", help="Модуль разделения PDF по штрихкодам")
     patch_parser.add_argument("-i", "--input", required=True, help="Путь к PDF-файлу или папке")
     patch_parser.add_argument("-o", "--output", help="Папка для сохранения")
@@ -102,50 +92,14 @@ def main():
             subargs.extend(["-c", args.columns])
         run_rust_cli(subargs, cli_logger)
 
-    elif args.action == "index":
-        try:
-            normalizer = DirectoryNormalizer(args.input)
-            normalizer.normalize_structure()
-        except Exception as e:
-            index_parser.error(str(e))
-
-    elif args.action == "ocr":
-        pass
+    elif args.action == "dedup":
+        run_rust_cli(["dedup", "-i", args.input], cli_logger)
 
     elif args.action == "patch":
-        input_path = args.input
-        output_dir = args.output if args.output else None
-        mode = args.mode
-
-        if not os.path.exists(input_path):
-            patch_parser.error(f"Ошибка: Путь '{input_path}' не существует")
-
-        target_codes = [mode]
-
-        if os.path.isfile(input_path) and input_path.lower().endswith(".pdf"):
-            created_files = process_single_pdf_file(input_path, target_codes, output_dir)
-            if created_files:
-                print(f"Создано файлов: {len(created_files)}")
-                for f in created_files:
-                    print(f"  {f}")
-            else:
-                print(f"Штрихкод {mode} не найден")
-
-        elif os.path.isdir(input_path):
-            result = process_directory(input_path, target_codes, output_dir)
-            total_processed = 0
-            total_created = 0
-
-            for pdf_path, created_files in result["results"].items():
-                if created_files:
-                    total_processed += 1
-                    total_created += len(created_files)
-                    print(f"{Path(pdf_path).name}: создано {len(created_files)} файлов")
-
-            print(f"\nОбработано PDF: {total_processed}")
-            print(f"Создано файлов: {total_created}")
-        else:
-            patch_parser.error(f"Ошибка: '{input_path}' не является файлом PDF или папкой")
+        subargs = ["patch", "-i", args.input, "-m", args.mode]
+        if args.output:
+            subargs.extend(["-o", args.output])
+        run_rust_cli(subargs, cli_logger)
 
 
 if __name__ == "__main__":

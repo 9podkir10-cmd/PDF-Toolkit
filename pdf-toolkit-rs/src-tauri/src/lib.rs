@@ -1,5 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 pub mod export_properties;
+pub mod manifest;
+
 
 #[tauri::command]
 fn greet(name: &str) -> String {

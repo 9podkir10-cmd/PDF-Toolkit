@@ -2,8 +2,10 @@ use anyhow::{bail, Result};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-use pdf_toolkit_lib::export_properties::split::{extract_pages, process_all_pdfs};
 use pdf_toolkit_lib::export_properties::export::scan_and_export;
+use pdf_toolkit_lib::export_properties::patch::{run, Patch as PatchArgs};
+use pdf_toolkit_lib::export_properties::split::{extract_pages, process_all_pdfs};
+use pdf_toolkit_lib::export_properties::dedup::DirectoryNormalizer;
 
 #[derive(Parser)]
 #[command(
@@ -46,25 +48,28 @@ enum Commands {
         #[arg(short = 'f', long, default_value = "excel")]
         format: String,
 
-        /// Comma-separated list of columns: id, file_name, parent_directory, file_path, file_size, date_created, date_modified, pages, file_extension, file_name_hyperlink"
+        /// Comma-separated list of columns: id, file_name, parent_directory, file_path, file_size, date_created, date_modified, pages, file_extension, file_name_hyperlink
         #[arg(short = 'c', long, value_delimiter = ',')]
         columns: Option<Vec<String>>,
     },
-    /// Нормализация папки (заглушка)
-    Index {
-        #[arg(short, long)]
+    /// Модуль дедупликации и нормализации PDF файлов
+    Dedup {
+        /// Исходная папка для сканирования PDF файлов
+        #[arg(short = 'i', long = "input")]
         input: PathBuf,
     },
-    /// OCR распознавание (заглушка)
-    Ocr {
-        #[arg(short, long)]
-        input: PathBuf,
-    },
-    /// Разделение по штрихкодам (заглушка)
+    /// Module for splitting PDFs by barcodes
     Patch {
-        #[arg(short, long)]
+        /// Path to the PDF file or folder
+        #[arg(short = 'i', long)]
         input: PathBuf,
-        #[arg(short, long)]
+
+        /// Output folder
+        #[arg(short = 'o', long)]
+        output: Option<PathBuf>,
+
+        /// Mode (patch1, patch2, patch3, patch4, patchT)
+        #[arg(short = 'm', long, value_parser = ["patch1", "patch2", "patch3", "patch4", "patchT"])]
         mode: String,
     },
 }
@@ -101,10 +106,22 @@ fn main() -> Result<()> {
             )?;
             println!("{status_msg}");
         }
-        | Commands::Index { .. }
-        | Commands::Ocr { .. }
-        | Commands::Patch { .. } => {
-            bail!("This feature has not been migrated to Rust yet.");
+        Commands::Patch {
+            input,
+            output,
+            mode,
+        } => {
+            run(PatchArgs { input, output, mode })?;
+        }
+        Commands::Dedup { input } => {
+            let mut normalizer = DirectoryNormalizer::new(&input)?;
+            let result = normalizer.normalize_structure()?;
+
+            println!(
+                "Готово! Всего файлов: {}, уникальных: {}, дубликатов: {}",
+                result.stats.total, result.stats.unique, result.stats.duplicates
+            );
+            println!("Манифест сохранен: {}", result.structure.manifest_path);
         }
     }
 
