@@ -40,13 +40,8 @@ def main():
             sys.exit(0)
 
     try:
-        if mode == "cli":
-            from cli import main as cli_main
-            sys.argv = [sys.argv[0]] + cli_args
-            sys.exit(cli_main())
-        else:
-            from gui.gui import run_gui
-            run_gui()
+        from gui.gui import run_gui
+        run_gui()
 
     except ImportError as e:
         print(f"Ошибка загрузки {mode.upper()}: {e}")
