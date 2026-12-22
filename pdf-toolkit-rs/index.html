@@ -6,88 +6,122 @@
     <title>PDF-Toolkit</title>
   </head>
   <body>
-    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute; overflow: hidden" aria-hidden="true">
+    <svg xmlns="http://w3.org" width="0" height="0" style="position: absolute; overflow: hidden" aria-hidden="true">
       <defs>
-        <!-- Window controls -->
-        <symbol id="icon-minimize" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="scale(0.6667)"><path d="M4 18l16 0" /></g>
+        <symbol id="icon-win-min" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M3 8h10" />
         </symbol>
-        <symbol id="icon-maximize" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="scale(0.6667)"><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /></g>
+        <symbol id="icon-win-max" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3.5" y="3.5" width="9" height="9" />
         </symbol>
-        <symbol id="icon-restore" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="scale(0.6667) rotate(90 12 12)">
-            <path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" />
-            <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" />
-          </g>
+        <symbol id="icon-win-restore" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3" y="5" width="8" height="8" />
+          <path d="M5 5V3h8v8h-2" />
         </symbol>
-        <symbol id="icon-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2.5 2.5L13.5 13.5M13.5 2.5L2.5 13.5" />
+        <symbol id="icon-win-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
         </symbol>
 
-        <!-- Page navigation -->
-        <symbol id="icon-prev-page" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="scale(0.6667)"><path d="M15 6l-6 6l6 6" /></g>
-        </symbol>
-        <symbol id="icon-next-page" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="scale(0.6667)"><path d="M9 6l6 6l-6 6" /></g>
-        </symbol>
-
-        <!-- Activity Bar -->
-        <symbol id="icon-nav-explorer" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
-          <g transform="scale(0.6667)"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></g>
-        </symbol>
-        <symbol id="icon-nav-print" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
-          <g transform="scale(0.6667)"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" /></g>
-        </symbol>
-        <symbol id="icon-nav-stats" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
-          <g transform="scale(0.6667)"><rect x="4" y="12" width="3.5" height="8" rx="0.5" /><rect x="10.25" y="7" width="3.5" height="13" rx="0.5" /><rect x="16.5" y="4" width="3.5" height="16" rx="0.5" /></g>
-        </symbol>
-        <symbol id="icon-nav-settings" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
+        <symbol id="icon-explorer" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <g transform="scale(0.6667)">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.32.13.66.2 1.01.19H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+          </g>
+        </symbol>
+        <symbol id="icon-settings" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+            <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
           </g>
         </symbol>
 
-        <!-- Explorer -->
-        <symbol id="icon-more" viewBox="0 0 16 16" fill="currentColor">
-          <circle cx="3.5" cy="8" r="1.1" /><circle cx="8" cy="8" r="1.1" /><circle cx="12.5" cy="8" r="1.1" />
+        <symbol id="icon-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6l4 4 4-4" />
         </symbol>
-        <symbol id="icon-chevron-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M4.5 6l3.5 3.5L11.5 6" />
+        <symbol id="icon-file-add" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 2.5h5.5L12.5 5.5v8h-8.5zM8.25 7v4M6.25 9h4" />
         </symbol>
-        <symbol id="icon-new-file" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5L9.5 1.5z" /><path d="M9.5 1.5V5H13M8 7.5v4M6 9.5h4" />
+        <symbol id="icon-folder-add" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3.5h4.5l1.3 1.3H14v8H2zM8 7v3.6M6.2 8.8h3.6" />
         </symbol>
-        <symbol id="icon-new-folder" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M1.5 3.5a1 1 0 0 1 1-1h3.3l1.4 1.5H13.5a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-9z" /><path d="M8 7v4M6 9h4" />
-        </symbol>
-        <symbol id="icon-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.7" /><path d="M13.5 2.5v3h-3" />
-        </symbol>
-        <symbol id="icon-collapse" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <rect x="3" y="3" width="10" height="10" rx="1.2" /><path d="M5.5 8h5" />
+        <symbol id="icon-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 8a5 5 0 1 1-1.5-3.6L13 6M13 2.5V6H9.5" />
         </symbol>
 
-        <!-- Viewer tools & Search -->
-        <symbol id="icon-zone-add" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /><path d="M12 9v6M9 12h6" /></g>
+        <symbol id="icon-prev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 3.5L5.5 8l4.5 4.5" />
         </symbol>
-        <symbol id="icon-rotate" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 4v5h-5" /></g>
+        <symbol id="icon-next" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3.5L10.5 8 6 12.5" />
         </symbol>
-        <symbol id="icon-pan" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.5-1.5a1.8 1.8 0 0 0-2.5 2.5l4.2 4.5A5 5 0 0 0 9.8 21H14a4 4 0 0 0 4-4v-6z" /></g>
+
+        <symbol id="icon-zoom-out" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M5 12l14 0" />
+          </g>
         </symbol>
-        <symbol id="icon-select" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><path d="M5 3l14 9-6 1.5L10 20 5 3z" /></g>
+        <symbol id="icon-zoom-in" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M12 5l0 14" />
+            <path d="M5 12l14 0" />
+          </g>
         </symbol>
-        <symbol id="icon-lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></g>
+        <symbol id="icon-fit-height" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M12 20h-6a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h6" />
+            <path d="M18 14v7" />
+            <path d="M18 3v7" />
+            <path d="M15 18l3 3l3 -3" />
+            <path d="M15 6l3 -3l3 3" />
+          </g>
         </symbol>
-        <symbol id="icon-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <g transform="scale(0.6667)"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></g>
+        <symbol id="icon-fit-width" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M4 12v-6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6" />
+            <path d="M10 18h-7" />
+            <path d="M21 18h-7" />
+            <path d="M6 15l-3 3l3 3" />
+            <path d="M18 15l3 3l-3 3" />
+          </g>
+        </symbol>
+
+        <symbol id="icon-pan" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M8 13v-7.5a1.5 1.5 0 0 1 3 0v6.5" />
+            <path d="M11 5.5v-2a1.5 1.5 0 1 1 3 0v8.5" />
+            <path d="M14 5.5a1.5 1.5 0 0 1 3 0v6.5" />
+            <path d="M17 7.5a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47" />
+          </g>
+        </symbol>
+        <symbol id="icon-select" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M14.185 13.14l5.644 -2.202c1.625 -.634 1.538 -2.962 -.13 -3.473l-14.319 -4.382c-1.41 -.431 -2.73 .888 -2.298 2.298l4.382 14.318c.51 1.668 2.84 1.755 3.473 .13l2.202 -5.644a1.84 1.84 0 0 1 1.045 -1.045" />
+          </g>
+        </symbol>
+        <symbol id="icon-lock-open" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6" />
+            <path d="M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+            <path d="M8 11v-5a4 4 0 0 1 8 0" />
+          </g>
+        </symbol>
+
+        <symbol id="icon-lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" />
+            <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
+            <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
+          </g>
+        </symbol>
+
+
+        <symbol id="icon-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="scale(0.6667)">
+            <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+            <path d="M21 21l-6 -6" />
+          </g>
+        </symbol>
+        <symbol id="icon-clear" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
         </symbol>
       </defs>
     </svg>
@@ -97,196 +131,150 @@
         <span class="app-title">PDF-Toolkit</span>
         <nav class="menu-bar" aria-label="Main menu">
           <div class="menu-group">
-            <button
-              id="menu-file"
-              class="menu-btn"
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-controls="dropdown-file"
-            >File</button>
-            <div id="dropdown-file" class="menu-dropdown" role="menu" hidden>
-              <button id="action-open-file" class="menu-item" type="button" role="menuitem">Open File</button>
-              <button id="action-open-folder" class="menu-item" type="button" role="menuitem">Open Folder</button>
-              <div class="menu-separator" role="separator"></div>
-              <button id="action-split-pdf" class="menu-item" type="button" role="menuitem">Split PDF...</button>
-              <button id="action-export" class="menu-item" type="button" role="menuitem">Export...</button>
+            <button id="menu-file" class="menu-btn" type="button" aria-expanded="false">File</button>
+            <div class="menu-dropdown" hidden>
+              <button id="action-open-file" class="menu-item" type="button">Open File</button>
+              <button id="action-open-folder" class="menu-item" type="button">Open Folder</button>
+              <div class="menu-separator"></div>
+              <button id="action-split-pdf" class="menu-item" type="button">Split PDF...</button>
+              <button id="action-export" class="menu-item" type="button">Export...</button>
             </div>
           </div>
-
           <div class="menu-group">
-            <button
-              id="menu-view"
-              class="menu-btn"
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-controls="dropdown-view"
-            >View</button>
-            <div id="dropdown-view" class="menu-dropdown" role="menu" hidden>
-              <button id="action-view-read" class="menu-item" type="button" role="menuitem">Read</button>
-              <button id="action-view-index" class="menu-item active" type="button" role="menuitem">Index</button>
+            <button id="menu-view" class="menu-btn" type="button" aria-expanded="false">View</button>
+            <div class="menu-dropdown" hidden>
+              <button id="action-view-read" class="menu-item" type="button">Read</button>
+              <button id="action-view-index" class="menu-item" type="button">Index</button>
             </div>
           </div>
         </nav>
       </div>
 
       <div class="titlebar-center">
-        <input
-          id="command-palette"
-          type="text"
-          class="command-palette-input"
-          placeholder="command palette..."
-          aria-label="Command palette"
-        />
+        <input id="command-palette" class="command-palette-input" type="text" placeholder="PDF-Toolkit" />
       </div>
 
       <div class="titlebar-controls">
-        <button id="win-minimize" class="win-btn" type="button" title="Minimize" aria-label="Minimize">
-          <svg class="win-icon" width="16" height="16" aria-hidden="true">
-            <use href="#icon-minimize" />
-          </svg>
+        <button id="win-minimize" class="win-btn" type="button" aria-label="Minimize">
+          <svg class="win-icon" width="14" height="14" aria-hidden="true"><use href="#icon-win-min" /></svg>
         </button>
-
-        <button id="win-maximize" class="win-btn" type="button" title="Maximize" aria-label="Maximize">
-          <svg class="win-icon icon-maximize" width="16" height="16" aria-hidden="true">
-            <use href="#icon-maximize" />
-          </svg>
-          <svg class="win-icon icon-restore" width="16" height="16" aria-hidden="true">
-            <use href="#icon-restore" />
-          </svg>
+        <button id="win-maximize" class="win-btn" type="button" aria-label="Maximize">
+          <svg class="win-icon icon-maximize" width="14" height="14" aria-hidden="true"><use href="#icon-win-max" /></svg>
+          <svg class="win-icon icon-restore" width="14" height="14" aria-hidden="true"><use href="#icon-win-restore" /></svg>
         </button>
-
-        <button id="win-close" class="win-btn win-close" type="button" title="Close" aria-label="Close">
-          <svg class="win-icon" width="16" height="16" aria-hidden="true">
-            <use href="#icon-close" />
-          </svg>
+        <button id="win-close" class="win-btn win-close" type="button" aria-label="Close">
+          <svg class="win-icon" width="14" height="14" aria-hidden="true"><use href="#icon-win-close" /></svg>
         </button>
       </div>
     </header>
 
     <div class="workbench">
-      <!-- Activity Bar -->
-      <aside class="activity-bar" aria-label="Primary sections">
+      <aside class="activity-bar" aria-label="Activity bar">
         <div class="activity-top">
           <button id="nav-explorer" class="activity-btn active" type="button" title="Explorer" aria-label="Explorer">
-            <svg width="20" height="20" aria-hidden="true"><use href="#icon-nav-explorer" /></svg>
-          </button>
-          <button id="nav-print" class="activity-btn" type="button" title="Print / Batch" aria-label="Print">
-            <svg width="20" height="20" aria-hidden="true"><use href="#icon-nav-print" /></svg>
-          </button>
-          <button id="nav-stats" class="activity-btn" type="button" title="Statistics / Dedup" aria-label="Statistics">
-            <svg width="20" height="20" aria-hidden="true"><use href="#icon-nav-stats" /></svg>
+            <svg width="20" height="20" aria-hidden="true"><use href="#icon-explorer" /></svg>
           </button>
         </div>
-
         <div class="activity-bottom">
           <button id="nav-settings" class="activity-btn" type="button" title="Settings" aria-label="Settings">
-            <svg width="20" height="20" aria-hidden="true"><use href="#icon-nav-settings" /></svg>
+            <svg width="20" height="20" aria-hidden="true"><use href="#icon-settings" /></svg>
           </button>
         </div>
       </aside>
 
-      <!-- Left Sidebar: Explorer -->
-      <aside class="sidebar explorer-sidebar">
+      <aside class="explorer-sidebar">
         <div class="sidebar-header">
           <span class="sidebar-title">Explorer</span>
-          <button id="explorer-more" class="icon-btn" type="button" title="More Actions" aria-label="More Actions">
-            <svg width="14" height="14" aria-hidden="true"><use href="#icon-more" /></svg>
-          </button>
         </div>
-
         <div class="explorer-section-bar">
           <button id="explorer-root-toggle" class="explorer-root-btn" type="button" aria-expanded="true">
-            <svg class="tree-chevron" width="14" height="14" aria-hidden="true"><use href="#icon-chevron-down" /></svg>
+            <svg class="tree-chevron" width="14" height="14" aria-hidden="true"><use href="#icon-chevron" /></svg>
             <span id="explorer-root-label" class="explorer-root-label">NO FOLDER</span>
           </button>
-
           <div class="explorer-actions">
-            <button id="exp-open-file" class="icon-btn" type="button" title="Open File" aria-label="Open File">
-              <svg width="14" height="14" aria-hidden="true"><use href="#icon-new-file" /></svg>
+            <button id="explorer-open-file" class="icon-btn" type="button" title="Open File" aria-label="Open File">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-file-add" /></svg>
             </button>
-            <button id="exp-open-folder" class="icon-btn" type="button" title="Open Folder" aria-label="Open Folder">
-              <svg width="14" height="14" aria-hidden="true"><use href="#icon-new-folder" /></svg>
+            <button id="explorer-open-folder" class="icon-btn" type="button" title="Open Folder" aria-label="Open Folder">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-folder-add" /></svg>
             </button>
-            <button id="exp-refresh" class="icon-btn" type="button" title="Refresh" aria-label="Refresh">
+            <button id="explorer-refresh" class="icon-btn" type="button" title="Refresh" aria-label="Refresh">
               <svg width="14" height="14" aria-hidden="true"><use href="#icon-refresh" /></svg>
-            </button>
-            <button id="exp-collapse" class="icon-btn" type="button" title="Collapse All" aria-label="Collapse All">
-              <svg width="14" height="14" aria-hidden="true"><use href="#icon-collapse" /></svg>
             </button>
           </div>
         </div>
-
         <div id="explorer-content" class="explorer-content">
           <p class="empty-state">No folder opened</p>
         </div>
       </aside>
 
-      <!-- Center: PDF Viewer -->
       <main class="viewer-area">
         <div class="viewer-toolbar">
-          <div class="toolbar-group page-controls">
+          <div class="toolbar-group">
             <button id="prev-page" class="icon-btn" type="button" title="Previous page" aria-label="Previous page">
-              <svg width="16" height="16" aria-hidden="true"><use href="#icon-prev-page" /></svg>
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-prev" /></svg>
             </button>
             <input id="page-input" class="page-input" type="text" value="0" aria-label="Current page" />
             <span id="page-number" class="page-total">/ 0</span>
             <button id="next-page" class="icon-btn" type="button" title="Next page" aria-label="Next page">
-              <svg width="16" height="16" aria-hidden="true"><use href="#icon-next-page" /></svg>
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-next" /></svg>
             </button>
           </div>
 
-          <div class="toolbar-group zoom-controls">
-            <button id="zoom-out" class="icon-btn" type="button" title="Zoom out" aria-label="Zoom out">&minus;</button>
-            <button id="zoom-in" class="icon-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-            <button id="tool-zone-add" class="icon-btn" type="button" title="Add zone" aria-label="Add zone">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-zone-add" /></svg>
+          <div class="toolbar-group">
+            <button id="zoom-out" class="icon-btn" type="button" title="Zoom out" aria-label="Zoom out">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-zoom-out" /></svg>
             </button>
-            <button id="tool-rotate" class="icon-btn" type="button" title="Rotate page" aria-label="Rotate page">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-rotate" /></svg>
+            <button id="zoom-in" class="icon-btn" type="button" title="Zoom in" aria-label="Zoom in">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-zoom-in" /></svg>
+            </button>
+            <button id="fit-height" class="icon-btn" type="button" title="Fit to height" aria-label="Fit to height">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-fit-height" /></svg>
+            </button>
+            <button id="fit-width" class="icon-btn" type="button" title="Fit to width" aria-label="Fit to width">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-fit-width" /></svg>
             </button>
           </div>
 
-          <div class="toolbar-group mode-controls">
-            <button id="tool-pan" class="icon-btn" type="button" title="Pan tool" aria-label="Pan tool">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-pan" /></svg>
+          <div class="toolbar-group">
+            <button id="tool-pan" class="icon-btn" type="button" title="Pan" aria-label="Pan">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-pan" /></svg>
             </button>
-            <button id="tool-select" class="icon-btn" type="button" title="Select zone" aria-label="Select zone">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-select" /></svg>
+            <button id="tool-select" class="icon-btn active" type="button" title="Select" aria-label="Select">
+              <svg width="16" height="16" aria-hidden="true"><use href="#icon-select" /></svg>
             </button>
-            <button id="tool-lock" class="icon-btn" type="button" title="Lock selection" aria-label="Lock selection">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-lock" /></svg>
+            <button id="tool-lock" class="icon-btn" type="button" title="Lock zones" aria-label="Lock zones" aria-pressed="false">
+              <svg class="icon-unlocked" width="16" height="16" aria-hidden="true"><use href="#icon-lock-open" /></svg>
+              <svg class="icon-locked" width="16" height="16" aria-hidden="true"><use href="#icon-lock" /></svg>
             </button>
           </div>
         </div>
 
-        <div id="pdf-scroll-container" class="viewer-scroll">
-          <div id="pdf-container" class="pdf-container">
+        <div class="viewer-scroll">
+          <div id="pdf-container">
             <img id="pdf-image" src="" alt="" />
           </div>
         </div>
       </main>
 
-      <section id="page-settings" class="settings-page" hidden aria-labelledby="settings-heading">
+      <section id="page-settings" class="settings-page" hidden>
         <div class="settings-inner">
-          <h1 id="settings-heading" class="settings-title">Settings</h1>
-
+          <h1 class="settings-title">Settings</h1>
           <div class="settings-form">
-            <label class="field-label" for="settings-bert">BERT model folder:</label>
+            <label class="field-label" for="settings-bert-path">BERT model folder:</label>
             <div class="dialog-path-row">
-              <input id="settings-bert" class="field-control" type="text" placeholder="Path to ONNX BERT folder..." />
+              <input id="settings-bert-path" class="field-control" type="text" />
               <button id="settings-bert-browse" class="panel-btn" type="button">Browse</button>
             </div>
 
-            <label class="field-label" for="settings-ocr">OCR-Engine:</label>
+            <label class="field-label" for="settings-ocr-path">OCR-Engine:</label>
             <div class="dialog-path-row">
-              <input id="settings-ocr" class="field-control" type="text" placeholder="Path to OCR executable (.exe)..." />
+              <input id="settings-ocr-path" class="field-control" type="text" />
               <button id="settings-ocr-browse" class="panel-btn" type="button">Browse</button>
             </div>
 
             <span class="field-label">Storage:</span>
-            <label class="auto-toggle" title="If enabled, OCR results will be stored locally.">
+            <label class="auto-toggle">
               <input id="settings-ocr-storage" type="checkbox" />
               <span>Enable OCR Storage</span>
             </label>
@@ -294,8 +282,8 @@
 
           <div class="settings-section">
             <span class="field-label">Language:</span>
-            <div class="settings-lang-group" role="group" aria-label="OCR Language">
-              <button class="panel-btn settings-lang-btn" type="button" data-lang="rus+eng">RUS+ENG</button>
+            <div class="settings-lang-group">
+              <button class="panel-btn settings-lang-btn active" type="button" data-lang="rus+eng">RUS+ENG</button>
               <button class="panel-btn settings-lang-btn" type="button" data-lang="rus">RUS</button>
               <button class="panel-btn settings-lang-btn" type="button" data-lang="eng">ENG</button>
             </div>
@@ -303,112 +291,79 @@
 
           <div class="settings-section">
             <span class="field-label">Rename templates:</span>
-            <div id="settings-templates-list" class="settings-list" role="listbox" aria-label="Rename templates"></div>
+            <div id="settings-templates-list" class="settings-list"></div>
             <div class="settings-btn-row">
-              <button id="settings-tpl-add" class="panel-btn" type="button">Add</button>
-              <button id="settings-tpl-edit" class="panel-btn" type="button">Edit</button>
-              <button id="settings-tpl-del" class="panel-btn" type="button">Delete</button>
-            </div>
-          </div>
-
-          <div class="settings-section">
-            <span class="field-label">Scan profiles:</span>
-            <div id="settings-profiles-list" class="settings-list" role="listbox" aria-label="Scan profiles"></div>
-            <div class="settings-btn-row">
-              <button id="settings-prof-add" class="panel-btn" type="button">Add</button>
-              <button id="settings-prof-edit" class="panel-btn" type="button">Edit</button>
-              <button id="settings-prof-del" class="panel-btn" type="button">Delete</button>
+              <button id="settings-template-add" class="panel-btn" type="button">Add</button>
+              <button id="settings-template-edit" class="panel-btn" type="button">Edit</button>
+              <button id="settings-template-delete" class="panel-btn" type="button">Delete</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Right Inspector Sidebar -->
-      <aside class="sidebar right-sidebar">
+      <aside class="right-sidebar">
         <div class="inspector-top">
           <div class="recognize-row">
-            <button id="btn-recognize" class="panel-btn" type="button" disabled>
-              Recognize selected zone
-            </button>
+            <button id="btn-recognize" class="panel-btn" type="button" disabled>Recognize selected zone</button>
             <label class="auto-toggle">
-              <input id="auto-recognize" type="checkbox" checked />
+              <input id="chk-auto-recognize" type="checkbox" checked />
               <span>Auto</span>
             </label>
           </div>
-
-          <button id="btn-deselect" class="panel-btn full-width" type="button">
-            Deselect
-          </button>
-
-          <p id="selected-zones-count" class="zones-counter">Number of selected zones: 0</p>
-
-          <textarea
-            id="recognized-text"
-            class="recognized-textarea"
-            placeholder="Recognized text will appear here..."
-            readonly
-          ></textarea>
+          <button id="btn-deselect" class="panel-btn full-width" type="button">Deselect</button>
+          <span id="zones-counter" class="zones-counter">Number of selected zones: 0</span>
+          <textarea id="recognized-text" class="recognized-textarea" placeholder="Recognized text will appear here..."></textarea>
         </div>
 
         <div class="inspector-bottom">
-          <label for="rename-template" class="field-label">Rename template:</label>
-          <select id="rename-template" class="field-control">
-            <option value="Certificate for {zone0} dated {zone1}">
-              Certificate for {zone0} dated {zone1}
-            </option>
+          <label class="field-label" for="template-select">Rename template:</label>
+          <select id="template-select" class="field-control">
+            <option value="0">Certificate for {zone0} dated {zone1}</option>
           </select>
+          <label class="field-label" for="filename-input">Filename</label>
+          <input id="filename-input" class="field-control" type="text" />
+          <button id="btn-apply" class="panel-btn apply-btn full-width" type="button">Apply</button>
 
-          <label for="filename-input" class="field-label">Filename</label>
-          <input id="filename-input" type="text" class="field-control" />
-
-          <button id="btn-apply" class="panel-btn full-width apply-btn" type="button">
-            Apply
-          </button>
-        </div>
-
-        <div class="sidebar-search">
-          <svg class="search-icon" width="14" height="14" aria-hidden="true"><use href="#icon-search" /></svg>
-          <input
-            id="search-query"
-            type="text"
-            class="sidebar-search-input"
-            placeholder="Search..."
-            aria-label="Search"
-          />
-          <button id="search-clear" class="icon-btn" type="button" title="Clear search" aria-label="Clear search">&times;</button>
+          <div class="sidebar-search">
+            <svg class="search-icon" width="14" height="14" aria-hidden="true"><use href="#icon-search" /></svg>
+            <input class="sidebar-search-input" type="text" placeholder="Search" aria-label="Search" />
+            <button id="search-clear" class="icon-btn" type="button" title="Clear search" aria-label="Clear search">
+              <svg width="12" height="12" aria-hidden="true"><use href="#icon-clear" /></svg>
+            </button>
+          </div>
         </div>
       </aside>
     </div>
 
-    <dialog id="modal-split" class="app-dialog" aria-labelledby="modal-split-title">
-      <form id="form-split" method="dialog" class="dialog-form">
+    <dialog id="modal-split" class="app-dialog">
+      <div class="dialog-form">
         <div class="dialog-header">
-          <h2 id="modal-split-title" class="dialog-title">Split PDF</h2>
-          <button class="icon-btn dialog-close" type="button" data-close-dialog="modal-split" aria-label="Close">&times;</button>
+          <span class="dialog-title">Split PDF</span>
+          <button id="split-close" class="icon-btn" type="button" aria-label="Close">×</button>
         </div>
 
         <label class="field-label" for="split-input">Input PDF or folder</label>
         <div class="dialog-path-row">
-          <input id="split-input" class="field-control" type="text" required placeholder="Select PDF file or folder..." />
+          <input id="split-input" class="field-control" type="text" />
           <button id="split-browse-file" class="panel-btn" type="button">File</button>
-          <button id="split-browse-dir" class="panel-btn" type="button">Folder</button>
+          <button id="split-browse-folder" class="panel-btn" type="button">Folder</button>
         </div>
 
         <label class="field-label" for="split-output">Output folder (optional)</label>
         <div class="dialog-path-row">
-          <input id="split-output" class="field-control" type="text" placeholder="Same folder as source" />
-          <button id="split-browse-out" class="panel-btn" type="button">Browse</button>
+          <input id="split-output" class="field-control" type="text" />
+          <button id="split-browse-output" class="panel-btn" type="button">Browse</button>
         </div>
 
-        <label class="field-label" for="split-method">Split method</label>
-        <select id="split-method" class="field-control">
+        <label class="field-label" for="split-by">Split method</label>
+        <select id="split-by" class="field-control">
           <option value="pages">Pages range</option>
           <option value="barcode">Barcode (patch sheet)</option>
         </select>
 
         <div id="split-pages-group" class="dialog-group">
           <label class="field-label" for="split-pages">Pages spec (e.g. 1,3,5-8, f2, l4)</label>
-          <input id="split-pages" class="field-control" type="text" required placeholder="1,3,5-8" />
+          <input id="split-pages" class="field-control" type="text" />
         </div>
 
         <div id="split-barcode-group" class="dialog-group" hidden>
@@ -425,30 +380,30 @@
         <p id="split-status" class="dialog-status" hidden></p>
 
         <div class="dialog-footer">
-          <button class="panel-btn" type="button" data-close-dialog="modal-split">Cancel</button>
-          <button id="split-submit" class="panel-btn apply-btn" type="submit">Split</button>
+          <button id="split-cancel" class="panel-btn" type="button">Cancel</button>
+          <button id="split-submit" class="panel-btn apply-btn" type="button">Split</button>
         </div>
-      </form>
+      </div>
     </dialog>
 
-    <dialog id="modal-export" class="app-dialog" aria-labelledby="modal-export-title">
-      <form id="form-export" method="dialog" class="dialog-form">
+    <dialog id="modal-export" class="app-dialog">
+      <div class="dialog-form">
         <div class="dialog-header">
-          <h2 id="modal-export-title" class="dialog-title">Export Metadata</h2>
-          <button class="icon-btn dialog-close" type="button" data-close-dialog="modal-export" aria-label="Close">&times;</button>
+          <span class="dialog-title">Export Metadata</span>
+          <button id="export-close" class="icon-btn" type="button" aria-label="Close">×</button>
         </div>
 
         <label class="field-label" for="export-input">Input PDF or folder</label>
         <div class="dialog-path-row">
-          <input id="export-input" class="field-control" type="text" required placeholder="Select PDF file or folder..." />
+          <input id="export-input" class="field-control" type="text" />
           <button id="export-browse-file" class="panel-btn" type="button">File</button>
-          <button id="export-browse-dir" class="panel-btn" type="button">Folder</button>
+          <button id="export-browse-folder" class="panel-btn" type="button">Folder</button>
         </div>
 
         <label class="field-label" for="export-output">Output file or folder (optional)</label>
         <div class="dialog-path-row">
-          <input id="export-output" class="field-control" type="text" placeholder="Default output location" />
-          <button id="export-browse-out" class="panel-btn" type="button">Browse</button>
+          <input id="export-output" class="field-control" type="text" />
+          <button id="export-browse-output" class="panel-btn" type="button">Browse</button>
         </div>
 
         <label class="field-label" for="export-format">Format</label>
@@ -468,96 +423,38 @@
         </select>
 
         <label class="field-label" for="export-columns">Columns (optional, comma-separated)</label>
-        <input
-          id="export-columns"
-          class="field-control"
-          type="text"
-          placeholder="id, file_name, parent_directory, file_path, file_size, pages"
-        />
+        <input id="export-columns" class="field-control" type="text" />
 
         <p id="export-status" class="dialog-status" hidden></p>
 
         <div class="dialog-footer">
-          <button class="panel-btn" type="button" data-close-dialog="modal-export">Cancel</button>
-          <button id="export-submit" class="panel-btn apply-btn" type="submit">Export</button>
+          <button id="export-cancel" class="panel-btn" type="button">Cancel</button>
+          <button id="export-submit" class="panel-btn apply-btn" type="button">Export</button>
         </div>
-      </form>
+      </div>
     </dialog>
 
-    <dialog id="modal-settings-template" class="app-dialog" aria-labelledby="tpl-dialog-title">
-      <form id="form-settings-template" class="dialog-form">
+    <dialog id="modal-settings-template" class="app-dialog">
+      <div class="dialog-form">
         <div class="dialog-header">
-          <h2 id="tpl-dialog-title" class="dialog-title">Add Template</h2>
-          <button class="icon-btn" type="button" data-close-dialog="modal-settings-template" aria-label="Close">&times;</button>
+          <span class="dialog-title">Add Template</span>
+          <button id="template-modal-close" class="icon-btn" type="button" aria-label="Close">×</button>
         </div>
 
-        <label class="field-label" for="tpl-name">Template name (optional, defaults to pattern):</label>
-        <input id="tpl-name" class="field-control" type="text" placeholder="Defaults to rename pattern" />
+        <label class="field-label" for="template-name">Template name (optional, defaults to pattern):</label>
+        <input id="template-name" class="field-control" type="text" />
 
-        <label class="field-label" for="tpl-pattern">Rename pattern (use {zone0}, {zone1}, ...):</label>
-        <input id="tpl-pattern" class="field-control" type="text" required placeholder="e.g. Invoice {zone0} dated {zone1}" />
+        <label class="field-label" for="template-pattern">Rename pattern (use {zone0}, {zone1}, ...):</label>
+        <input id="template-pattern" class="field-control" type="text" />
 
-        <label class="field-label" for="tpl-structure">Folder structure template (optional):</label>
-        <input id="tpl-structure" class="field-control" type="text" placeholder="e.g. {zone0}/{zone1} or Invoices/{zone0}" />
+        <label class="field-label" for="template-structure">Folder structure template (optional):</label>
+        <input id="template-structure" class="field-control" type="text" />
 
         <div class="dialog-footer">
-          <button class="panel-btn" type="button" data-close-dialog="modal-settings-template">Cancel</button>
-          <button class="panel-btn apply-btn" type="submit">OK</button>
+          <button id="template-cancel" class="panel-btn" type="button">Cancel</button>
+          <button id="template-ok" class="panel-btn apply-btn" type="button">OK</button>
         </div>
-      </form>
-    </dialog>
-
-    <dialog id="modal-settings-profile" class="app-dialog" aria-labelledby="prof-dialog-title">
-      <form id="form-settings-profile" class="dialog-form">
-        <div class="dialog-header">
-          <h2 id="prof-dialog-title" class="dialog-title">Add Profile</h2>
-          <button class="icon-btn" type="button" data-close-dialog="modal-settings-profile" aria-label="Close">&times;</button>
-        </div>
-
-        <label class="field-label" for="prof-name">Name:</label>
-        <input id="prof-name" class="field-control" type="text" required placeholder="Profile name" />
-
-        <label class="field-label" for="prof-dpi">Resolution (DPI):</label>
-        <input id="prof-dpi" class="field-control" type="number" min="50" max="1200" value="300" />
-
-        <label class="field-label" for="prof-color">Color mode:</label>
-        <select id="prof-color" class="field-control">
-          <option value="color">Color</option>
-          <option value="gray">Grayscale</option>
-          <option value="bw">Black &amp; White</option>
-        </select>
-
-        <label class="field-label" for="prof-size">Page size:</label>
-        <select id="prof-size" class="field-control">
-          <option value="A4">A4</option>
-          <option value="A5">A5</option>
-          <option value="Letter">Letter</option>
-          <option value="Legal">Legal</option>
-        </select>
-
-        <label class="field-label" for="prof-format">File format:</label>
-        <select id="prof-format" class="field-control">
-          <option value="pdf">PDF</option>
-          <option value="jpeg">JPEG</option>
-          <option value="png">PNG</option>
-        </select>
-
-        <label class="field-label" for="prof-brightness">Brightness (-100 to 100):</label>
-        <input id="prof-brightness" class="field-control" type="number" min="-100" max="100" value="0" />
-
-        <label class="field-label" for="prof-contrast">Contrast (-100 to 100):</label>
-        <input id="prof-contrast" class="field-control" type="number" min="-100" max="100" value="0" />
-
-        <label class="auto-toggle">
-          <input id="prof-duplex" type="checkbox" />
-          <span>Duplex scanning</span>
-        </label>
-
-        <div class="dialog-footer">
-          <button class="panel-btn" type="button" data-close-dialog="modal-settings-profile">Cancel</button>
-          <button class="panel-btn apply-btn" type="submit">OK</button>
-        </div>
-      </form>
+      </div>
     </dialog>
 
     <script type="module" src="/src/main.ts"></script>

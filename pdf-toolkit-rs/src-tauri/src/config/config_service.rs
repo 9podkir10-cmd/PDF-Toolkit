@@ -1,7 +1,6 @@
 use anyhow::{bail, ensure, Result};
 
-use super::constants::{MAX_ADJUSTMENT, MAX_SCAN_DPI, MIN_ADJUSTMENT, MIN_SCAN_DPI};
-use super::models::{Config, ScanProfile, Template};
+use super::models::{Config, Template};
 use super::repository::ConfigRepository;
 
 pub struct ConfigService {
@@ -150,56 +149,6 @@ impl ConfigService {
         Ok(true)
     }
 
-    pub fn get_scan_profiles(&mut self) -> Vec<ScanProfile> {
-        self.ensure_loaded().scan_profiles.clone()
-    }
-
-    pub fn save_scan_profiles(&mut self, profiles: Vec<ScanProfile>) -> Result<()> {
-        self.ensure_loaded().scan_profiles = profiles;
-        self.persist()
-    }
-
-    pub fn add_scan_profile(&mut self, profile: ScanProfile) -> Result<()> {
-        Self::validate_profile(&profile)?;
-        let cfg = self.ensure_loaded();
-        ensure!(
-            !cfg.scan_profiles.iter().any(|p| p.name == profile.name),
-            "A profile with this name already exists."
-        );
-        cfg.scan_profiles.push(profile);
-        self.persist()
-    }
-
-    pub fn update_scan_profile(&mut self, index: usize, profile: ScanProfile) -> Result<bool> {
-        Self::validate_profile(&profile)?;
-        let cfg = self.ensure_loaded();
-        let Some(old_name) = cfg.scan_profiles.get(index).map(|p| p.name.clone()) else {
-            return Ok(false);
-        };
-        if profile.name != old_name {
-            ensure!(
-                !cfg.scan_profiles
-                    .iter()
-                    .enumerate()
-                    .any(|(i, p)| i != index && p.name == profile.name),
-                "A profile with this name already exists."
-            );
-        }
-        cfg.scan_profiles[index] = profile;
-        self.persist()?;
-        Ok(true)
-    }
-
-    pub fn delete_scan_profile(&mut self, index: usize) -> Result<bool> {
-        let cfg = self.ensure_loaded();
-        if index >= cfg.scan_profiles.len() {
-            return Ok(false);
-        }
-        cfg.scan_profiles.remove(index);
-        self.persist()?;
-        Ok(true)
-    }
-
     pub fn id_to_lang_string(lang_id: u8) -> &'static str {
         match lang_id {
             1 => "rus",
@@ -235,22 +184,6 @@ impl ConfigService {
         Ok(())
     }
 
-    fn validate_profile(profile: &ScanProfile) -> Result<()> {
-        ensure!(
-            (MIN_SCAN_DPI..=MAX_SCAN_DPI).contains(&profile.scan_dpi),
-            "scan_dpi must be between {MIN_SCAN_DPI} and {MAX_SCAN_DPI}."
-        );
-        ensure!(
-            (MIN_ADJUSTMENT..=MAX_ADJUSTMENT).contains(&profile.brightness),
-            "brightness must be between {MIN_ADJUSTMENT} and {MAX_ADJUSTMENT}."
-        );
-        ensure!(
-            (MIN_ADJUSTMENT..=MAX_ADJUSTMENT).contains(&profile.contrast),
-            "contrast must be between {MIN_ADJUSTMENT} and {MAX_ADJUSTMENT}."
-        );
-        Ok(())
-    }
-
     fn normalize_path(path: &str) -> String {
         path.trim().replace('\\', "/")
     }
@@ -269,14 +202,6 @@ impl ConfigService {
             };
         }
         Self::validate_selected_index(config.selected_template_index, config.templates.len())?;
-        let mut seen_names = std::collections::HashSet::new();
-        for profile in &config.scan_profiles {
-            Self::validate_profile(profile)?;
-            ensure!(
-                seen_names.insert(profile.name.as_str()),
-                "A profile with this name already exists."
-            );
-        }
         Ok(())
     }
 }

@@ -11,7 +11,7 @@ export function initSplitDialog(): SplitDialogController {
   const dialog = $<HTMLDialogElement>("modal-split");
   const input = $<HTMLInputElement>("split-input")!;
   const output = $<HTMLInputElement>("split-output")!;
-  const method = $<HTMLSelectElement>("split-method")!;
+  const method = $<HTMLSelectElement>("split-by")!;
   const pagesGroup = $<HTMLDivElement>("split-pages-group")!;
   const barcodeGroup = $<HTMLDivElement>("split-barcode-group")!;
   const pagesInput = $<HTMLInputElement>("split-pages")!;
@@ -35,9 +35,8 @@ export function initSplitDialog(): SplitDialogController {
   method.addEventListener("change", syncMethod);
   syncMethod();
 
-  dialog?.querySelectorAll<HTMLButtonElement>("[data-close-dialog]").forEach((btn) =>
-    btn.addEventListener("click", () => dialog.close())
-  );
+  $("split-close")?.addEventListener("click", () => dialog?.close());
+  $("split-cancel")?.addEventListener("click", () => dialog?.close());
   dialog?.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -53,11 +52,10 @@ export function initSplitDialog(): SplitDialogController {
     });
 
   bindBrowse("split-browse-file", input, false);
-  bindBrowse("split-browse-dir", input, true);
-  bindBrowse("split-browse-out", output, true);
+  bindBrowse("split-browse-folder", input, true);
+  bindBrowse("split-browse-output", output, true);
 
-  $("form-split")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  submit.addEventListener("click", async () => {
     const inputPath = input.value.trim();
     const splitBy = method.value;
     const pages = splitBy === "pages" ? pagesInput.value.trim() : null;

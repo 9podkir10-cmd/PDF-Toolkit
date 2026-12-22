@@ -30,3 +30,43 @@ export interface DedupResult {
     manifest_path: string;
   };
 }
+
+export interface BBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface CharInfo {
+  char: string;
+  bbox: BBox;
+}
+
+export interface WordInfo {
+  text: string;
+  bbox: BBox;
+  chars: CharInfo[];
+  line_id: number;
+}
+
+export interface PageInfo {
+  index: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+export interface DocumentInfo {
+  file_path: string;
+  page_count: number;
+  title: string | null;
+  author: string | null;
+}
+
+export interface DocumentSearchResult {
+  file_path: string;
+  page_num: number;
+  bbox: [number, number, number, number];
+  snippet: string;
+}

@@ -1,17 +1,61 @@
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use base64::{engine::general_purpose, Engine as _};
+use serde::Serialize;
+use tauri::Manager;
 
 pub mod config;
 pub mod export_properties;
 pub mod manifest;
-pub mod pdf_service;
+pub mod pdf_viewer;
+pub mod search;
 
 use crate::config::{Config, ConfigService};
 use crate::export_properties::dedup::{DirectoryNormalizer, NormalizationResult};
 use crate::export_properties::export::scan_and_export;
 use crate::export_properties::patch::{self, Patch};
 use crate::export_properties::split::{extract_pages, process_all_pdfs};
+use crate::pdf_viewer::{bind_pdfium, PdfViewerService, SearchMatch, WordInfo, VIEWER_DPI};
+use crate::search::{rrf_fuse_weighted, SearchResult, SearchService, SemanticSearchService};
+
+struct SemanticState(Arc<Mutex<SemanticSearchService>>);
+
+#[tauri::command]
+async fn search_document(path: String, query: String) -> Result<Vec<SearchResult>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        SearchService::default().search_in_file(&path, &query)
+    })
+    .await
+    .map_err(|e| format!("Background task error: {e}"))?
+}
+
+#[tauri::command]
+async fn hybrid_search_document(
+    state: tauri::State<'_, SemanticState>,
+    path: String,
+    query: String,
+) -> Result<Vec<SearchResult>, String> {
+    let semantic_arc = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let exact = SearchService::default().search_in_file(&path, &query)?;
+        let semantic = semantic_arc
+            .lock()
+            .map_err(|_| "Semantic search lock poisoned".to_string())?
+            .search_as_results(&query, Some(&path), 5)
+            .unwrap_or_default();
+
+        Ok(rrf_fuse_weighted(exact, semantic, 0.9, 0.1, 60, 2.0))
+    })
+    .await
+    .map_err(|e| format!("Background task error: {e}"))?
+}
+
+#[derive(Serialize)]
+struct PagePayload {
+    image_base64: String,
+    words: Vec<WordInfo>,
+}
 
 #[tauri::command]
 fn greet(name: String) -> String {
@@ -20,14 +64,45 @@ fn greet(name: String) -> String {
 
 #[tauri::command]
 fn open_pdf(path: String) -> Result<usize, String> {
-    let service = pdf_service::PDFViewerService::new();
-    service.get_page_count(&path)
+    let pdfium = bind_pdfium()?;
+    let mut service = PdfViewerService::new();
+    let info = service
+        .open_document(&pdfium, &path)
+        .map_err(|e| e.to_string())?;
+    Ok(info.page_count)
+}
+
+#[tauri::command]
+async fn load_page(path: String, page_index: usize) -> Result<PagePayload, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let page_idx = u16::try_from(page_index).map_err(|_| "Invalid page index".to_string())?;
+        let pdfium = bind_pdfium()?;
+        let mut service = PdfViewerService::new();
+        service
+            .open_document(&pdfium, &path)
+            .map_err(|e| e.to_string())?;
+        let bytes = service.render_page_png(page_idx, VIEWER_DPI)?;
+        let words = service
+            .extract_text(page_idx, VIEWER_DPI)
+            .map_err(|e| e.to_string())?;
+        Ok(PagePayload {
+            image_base64: general_purpose::STANDARD.encode(&bytes),
+            words,
+        })
+    })
+    .await
+    .map_err(|e| format!("Background task error: {e}"))?
 }
 
 #[tauri::command]
 fn render_page(path: String, page_index: usize) -> Result<String, String> {
-    let service = pdf_service::PDFViewerService::new();
-    let bytes = service.render_page(&path, page_index)?;
+    let page_idx = u16::try_from(page_index).map_err(|_| "Invalid page index".to_string())?;
+    let pdfium = bind_pdfium()?;
+    let mut service = PdfViewerService::new();
+    service
+        .open_document(&pdfium, &path)
+        .map_err(|e| e.to_string())?;
+    let bytes = service.render_page_png(page_idx, VIEWER_DPI)?;
     let b64 = general_purpose::STANDARD.encode(&bytes);
     Ok(b64)
 }
@@ -37,9 +112,33 @@ fn search_pdf(
     path: String,
     page_index: usize,
     query: String,
-) -> Result<Vec<pdf_service::SearchMatch>, String> {
-    let service = pdf_service::PDFViewerService::new();
-    service.search_page(&path, page_index, &query)
+) -> Result<Vec<SearchMatch>, String> {
+    let page_idx = u16::try_from(page_index).map_err(|_| "Invalid page index".to_string())?;
+    let pdfium = bind_pdfium()?;
+    let mut service = PdfViewerService::new();
+    service
+        .open_document(&pdfium, &path)
+        .map_err(|e| e.to_string())?;
+    service
+        .search_page(page_idx, &query, VIEWER_DPI)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn extract_page_words(
+    path: String,
+    page_index: usize,
+    dpi: Option<u32>,
+) -> Result<Vec<WordInfo>, String> {
+    let page_idx = u16::try_from(page_index).map_err(|_| "Invalid page index".to_string())?;
+    let pdfium = bind_pdfium()?;
+    let mut service = PdfViewerService::new();
+    service
+        .open_document(&pdfium, &path)
+        .map_err(|e| e.to_string())?;
+    service
+        .extract_text(page_idx, dpi.unwrap_or(VIEWER_DPI))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -156,14 +255,32 @@ async fn run_export(
 pub fn run() {
     let _ = ConfigService::default().get_config();
 
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }));
+    }
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .manage(SemanticState(Arc::new(Mutex::new(
+            SemanticSearchService::new(),
+        ))))
         .invoke_handler(tauri::generate_handler![
             greet,
             open_pdf,
+            load_page,
             render_page,
             search_pdf,
+            search_document,
+            hybrid_search_document,
+            extract_page_words,
             load_settings,
             save_settings,
             run_dedup,

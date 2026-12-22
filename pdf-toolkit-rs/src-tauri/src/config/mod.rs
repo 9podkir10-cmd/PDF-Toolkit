@@ -7,6 +7,6 @@ pub mod service;
 pub mod constants;
 
 pub use constants::*;
-pub use models::{Config, ScanProfile, Template};
+pub use models::{Config, Template};
 pub use repository::ConfigRepository;
 pub use service::ConfigService;

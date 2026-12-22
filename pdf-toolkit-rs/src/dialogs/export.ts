@@ -22,9 +22,8 @@ export function initExportDialog(): ExportDialogController {
     status.textContent = text;
   };
 
-  dialog?.querySelectorAll<HTMLButtonElement>("[data-close-dialog]").forEach((btn) =>
-    btn.addEventListener("click", () => dialog.close())
-  );
+  $("export-close")?.addEventListener("click", () => dialog?.close());
+  $("export-cancel")?.addEventListener("click", () => dialog?.close());
   dialog?.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -40,11 +39,10 @@ export function initExportDialog(): ExportDialogController {
     });
 
   bindBrowse("export-browse-file", input, false);
-  bindBrowse("export-browse-dir", input, true);
-  bindBrowse("export-browse-out", output, true);
+  bindBrowse("export-browse-folder", input, true);
+  bindBrowse("export-browse-output", output, true);
 
-  $("form-export")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  submit.addEventListener("click", async () => {
     const inputPath = input.value.trim();
     if (!inputPath) return;
 

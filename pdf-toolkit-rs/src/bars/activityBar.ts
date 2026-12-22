@@ -1,17 +1,11 @@
-import { $ } from "../state";
-
-export interface ActivityBarCallbacks {
-  onStatsClick: () => void | Promise<void>;
-}
-
-export function initActivityBar(callbacks: ActivityBarCallbacks): void {
-  const navButtons = document.querySelectorAll<HTMLButtonElement>(".activity-btn");
-  navButtons.forEach((btn) =>
-    btn.addEventListener("click", () => {
-      navButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-    })
+export function initActivityBar() {
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".activity-btn"),
   );
 
-  $("nav-stats")?.addEventListener("click", () => void callbacks.onStatsClick());
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      buttons.forEach((other) => other.classList.toggle("active", other === btn));
+    });
+  });
 }

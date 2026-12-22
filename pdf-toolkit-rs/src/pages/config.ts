@@ -2,28 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { $ } from "../state";
 
-const DEFAULT_SCAN_DPI = 300;
-
 export type OcrLanguage = "rus+eng" | "rus" | "eng";
-export type ScanColorMode = "color" | "gray" | "bw";
-export type ScanPageSize = "A4" | "A5" | "Letter" | "Legal";
-export type ScanFileFormat = "pdf" | "jpeg" | "png";
 
 export interface RenameTemplate {
   name: string;
   pattern: string;
   structure: string | null;
-}
-
-export interface ScanProfile {
-  name: string;
-  scan_dpi: number;
-  color_mode: ScanColorMode;
-  page_size: ScanPageSize;
-  file_format: ScanFileFormat;
-  brightness: number;
-  contrast: number;
-  duplex: boolean;
 }
 
 export interface AppSettings {
@@ -33,7 +17,6 @@ export interface AppSettings {
   ocr_storage_enabled: boolean;
   templates: RenameTemplate[];
   selected_template_index: number;
-  scan_profiles: ScanProfile[];
 }
 
 export interface SettingsPageController {
@@ -49,11 +32,18 @@ const DEFAULT_SETTINGS: AppSettings = {
   ocr_storage_enabled: false,
   templates: [],
   selected_template_index: -1,
-  scan_profiles: [],
 };
 
+function findByIds<T extends HTMLElement>(...ids: string[]): T | null {
+  for (const id of ids) {
+    const el = $<T>(id);
+    if (el) return el;
+  }
+  return null;
+}
+
 function syncRenameTemplateSelect(templates: RenameTemplate[]) {
-  const select = $<HTMLSelectElement>("rename-template");
+  const select = findByIds<HTMLSelectElement>("template-select", "rename-template");
   if (!select) return;
   const previous = select.value;
   select.innerHTML = "";
@@ -74,8 +64,7 @@ export function initSettingsPage(): SettingsPageController {
   const viewerArea = document.querySelector<HTMLElement>(".viewer-area");
   const page = $<HTMLElement>("page-settings");
   const tplDialog = $<HTMLDialogElement>("modal-settings-template");
-  const profDialog = $<HTMLDialogElement>("modal-settings-profile");
-  if (!viewerArea || !page || !tplDialog || !profDialog) {
+  if (!viewerArea || !page || !tplDialog) {
     console.warn("Settings page elements are missing from index.html");
     return {
       show: () => {},
@@ -86,31 +75,34 @@ export function initSettingsPage(): SettingsPageController {
 
   let settings: AppSettings = structuredClone(DEFAULT_SETTINGS);
   let selectedTemplateIdx = -1;
-  let selectedProfileIdx = -1;
   let editingTemplateIdx: number | null = null;
-  let editingProfileIdx: number | null = null;
 
-  const bertInput = $<HTMLInputElement>("settings-bert")!;
-  const ocrInput = $<HTMLInputElement>("settings-ocr")!;
-  const storageCheck = $<HTMLInputElement>("settings-ocr-storage")!;
-  const langButtons = Array.from(page.querySelectorAll<HTMLButtonElement>(".settings-lang-btn"));
-  const templatesList = $<HTMLDivElement>("settings-templates-list")!;
-  const profilesList = $<HTMLDivElement>("settings-profiles-list")!;
+  const bertInput = findByIds<HTMLInputElement>(
+    "setting-bert-path",
+    "settings-bert-path",
+    "settings-bert"
+  );
+  const ocrInput = findByIds<HTMLInputElement>(
+    "setting-ocr-path",
+    "settings-ocr-path",
+    "settings-ocr"
+  );
+  const storageCheck = findByIds<HTMLInputElement>(
+    "setting-ocr-storage",
+    "settings-ocr-storage"
+  );
+  const langButtons = Array.from(
+    page.querySelectorAll<HTMLButtonElement>(".settings-lang-btn")
+  );
+  const templatesList = $<HTMLDivElement>("settings-templates-list");
 
-  const tplTitle = $<HTMLHeadingElement>("tpl-dialog-title")!;
-  const tplName = $<HTMLInputElement>("tpl-name")!;
-  const tplPattern = $<HTMLInputElement>("tpl-pattern")!;
-  const tplStructure = $<HTMLInputElement>("tpl-structure")!;
-
-  const profTitle = $<HTMLHeadingElement>("prof-dialog-title")!;
-  const profName = $<HTMLInputElement>("prof-name")!;
-  const profDpi = $<HTMLInputElement>("prof-dpi")!;
-  const profColor = $<HTMLSelectElement>("prof-color")!;
-  const profSize = $<HTMLSelectElement>("prof-size")!;
-  const profFormat = $<HTMLSelectElement>("prof-format")!;
-  const profBrightness = $<HTMLInputElement>("prof-brightness")!;
-  const profContrast = $<HTMLInputElement>("prof-contrast")!;
-  const profDuplex = $<HTMLInputElement>("prof-duplex")!;
+  const tplTitle = tplDialog.querySelector<HTMLElement>(".dialog-title");
+  const tplName = findByIds<HTMLInputElement>("template-name", "tpl-name");
+  const tplPattern = findByIds<HTMLInputElement>("template-pattern", "tpl-pattern");
+  const tplStructure = findByIds<HTMLInputElement>(
+    "template-structure",
+    "tpl-structure"
+  );
 
   const syncLanguageButtons = () => {
     langButtons.forEach((btn) => {
@@ -121,6 +113,7 @@ export function initSettingsPage(): SettingsPageController {
   };
 
   const renderTemplates = () => {
+    if (!templatesList) return;
     templatesList.innerHTML = "";
     settings.templates.forEach((tpl, idx) => {
       const item = document.createElement("div");
@@ -136,30 +129,20 @@ export function initSettingsPage(): SettingsPageController {
     syncRenameTemplateSelect(settings.templates);
   };
 
-  const renderProfiles = () => {
-    profilesList.innerHTML = "";
-    settings.scan_profiles.forEach((profile, idx) => {
-      const item = document.createElement("div");
-      item.className = idx === selectedProfileIdx ? "tree-item selected" : "tree-item";
-      item.textContent = profile.name;
-      item.title = `${profile.scan_dpi} DPI, ${profile.color_mode}, ${profile.page_size}, ${profile.file_format.toUpperCase()}`;
-      item.addEventListener("click", () => {
-        selectedProfileIdx = idx;
-        renderProfiles();
-      });
-      profilesList.appendChild(item);
-    });
+  const readInputsIntoSettings = () => {
+    if (bertInput) settings.bert_model_path = bertInput.value.trim();
+    if (ocrInput) settings.ocr_path = ocrInput.value.trim();
+    if (storageCheck) settings.ocr_storage_enabled = storageCheck.checked;
   };
 
   const applySettingsToUi = () => {
-    bertInput.value = settings.bert_model_path;
-    ocrInput.value = settings.ocr_path;
-    storageCheck.checked = settings.ocr_storage_enabled;
+    if (bertInput) bertInput.value = settings.bert_model_path;
+    if (ocrInput) ocrInput.value = settings.ocr_path;
+    if (storageCheck) storageCheck.checked = settings.ocr_storage_enabled;
     syncLanguageButtons();
     renderTemplates();
-    renderProfiles();
 
-    const tplSelect = $<HTMLSelectElement>("rename-template");
+    const tplSelect = findByIds<HTMLSelectElement>("template-select", "rename-template");
     if (
       tplSelect &&
       settings.selected_template_index >= 0 &&
@@ -170,9 +153,7 @@ export function initSettingsPage(): SettingsPageController {
   };
 
   const persist = async () => {
-    settings.bert_model_path = bertInput.value.trim();
-    settings.ocr_path = ocrInput.value.trim();
-    settings.ocr_storage_enabled = storageCheck.checked;
+    readInputsIntoSettings();
     try {
       settings = await invoke<AppSettings>("save_settings", { config: settings });
     } catch (e) {
@@ -182,9 +163,7 @@ export function initSettingsPage(): SettingsPageController {
 
   const commitAndRefresh = async (mutate: () => void, afterSuccess: () => void) => {
     const snapshot = structuredClone(settings);
-    settings.bert_model_path = bertInput.value.trim();
-    settings.ocr_path = ocrInput.value.trim();
-    settings.ocr_storage_enabled = storageCheck.checked;
+    readInputsIntoSettings();
     mutate();
     try {
       settings = await invoke<AppSettings>("save_settings", { config: settings });
@@ -206,44 +185,60 @@ export function initSettingsPage(): SettingsPageController {
     }
   };
 
-  $<HTMLSelectElement>("rename-template")?.addEventListener("change", (e) => {
-    settings.selected_template_index = (e.target as HTMLSelectElement).selectedIndex;
-    void persist();
-  });
-
-  [tplDialog, profDialog].forEach((dlg) => {
-    dlg.querySelectorAll<HTMLButtonElement>("[data-close-dialog]").forEach((btn) =>
-      btn.addEventListener("click", () => dlg.close())
-    );
-    dlg.addEventListener("click", (e) => {
-      if (e.target === dlg) dlg.close();
-    });
-  });
-
-  bertInput.addEventListener("change", () => void persist());
-  ocrInput.addEventListener("change", () => void persist());
-  storageCheck.addEventListener("change", () => void persist());
-
-  $("settings-bert-browse")?.addEventListener("click", async () => {
-    const selected = await open({ directory: true, multiple: false, title: "Select BERT Model Folder (ONNX)" });
-    if (typeof selected === "string") {
-      bertInput.value = selected;
+  findByIds<HTMLSelectElement>("template-select", "rename-template")?.addEventListener(
+    "change",
+    (e) => {
+      settings.selected_template_index = (e.target as HTMLSelectElement).selectedIndex;
       void persist();
     }
+  );
+
+  findByIds("template-modal-close", "tpl-close")?.addEventListener("click", () =>
+    tplDialog.close()
+  );
+  findByIds("template-cancel", "tpl-cancel")?.addEventListener("click", () =>
+    tplDialog.close()
+  );
+  tplDialog.addEventListener("click", (e) => {
+    if (e.target === tplDialog) tplDialog.close();
   });
 
-  $("settings-ocr-browse")?.addEventListener("click", async () => {
-    const selected = await open({
-      directory: false,
-      multiple: false,
-      title: "Select OCR Engine Executable",
-      filters: [{ name: "Executables", extensions: ["exe"] }],
-    });
-    if (typeof selected === "string") {
-      ocrInput.value = selected;
-      void persist();
+  bertInput?.addEventListener("change", () => void persist());
+  ocrInput?.addEventListener("change", () => void persist());
+  storageCheck?.addEventListener("change", () => void persist());
+
+  findByIds("setting-bert-browse", "settings-bert-browse")?.addEventListener(
+    "click",
+    async () => {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Select BERT Model Folder (ONNX)",
+      });
+      if (typeof selected === "string") {
+        if (bertInput) bertInput.value = selected;
+        settings.bert_model_path = selected;
+        void persist();
+      }
     }
-  });
+  );
+
+  findByIds("setting-ocr-browse", "settings-ocr-browse")?.addEventListener(
+    "click",
+    async () => {
+      const selected = await open({
+        directory: false,
+        multiple: false,
+        title: "Select OCR Engine Executable",
+        filters: [{ name: "Executables", extensions: ["exe"] }],
+      });
+      if (typeof selected === "string") {
+        if (ocrInput) ocrInput.value = selected;
+        settings.ocr_path = selected;
+        void persist();
+      }
+    }
+  );
 
   langButtons.forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -253,25 +248,36 @@ export function initSettingsPage(): SettingsPageController {
     })
   );
 
-  const openTemplateDialog = (idx: number | null) => {
-    editingTemplateIdx = idx;
-    const existing = idx !== null ? settings.templates[idx] : undefined;
-    tplTitle.textContent = existing ? "Edit Template" : "Add Template";
-    tplName.value = existing?.name ?? "";
-    tplPattern.value = existing?.pattern ?? "";
-    tplStructure.value = existing?.structure ?? "";
+  const openTemplateDialog = (index: number | null) => {
+    editingTemplateIdx = index;
+    const existing = index !== null ? settings.templates[index] : undefined;
+    if (tplTitle) tplTitle.textContent = existing ? "Edit Template" : "Add Template";
+    if (tplName) tplName.value = existing?.name ?? "";
+    if (tplPattern) tplPattern.value = existing?.pattern ?? "";
+    if (tplStructure) tplStructure.value = existing?.structure ?? "";
     tplDialog.showModal();
   };
 
-  $("settings-tpl-add")?.addEventListener("click", () => openTemplateDialog(null));
-  $("settings-tpl-edit")?.addEventListener("click", () => {
+  findByIds("template-add", "settings-template-add", "settings-tpl-add")?.addEventListener(
+    "click",
+    () => openTemplateDialog(null)
+  );
+  findByIds(
+    "template-edit",
+    "settings-template-edit",
+    "settings-tpl-edit"
+  )?.addEventListener("click", () => {
     if (selectedTemplateIdx < 0 || selectedTemplateIdx >= settings.templates.length) {
       alert("Select a template to edit.");
       return;
     }
     openTemplateDialog(selectedTemplateIdx);
   });
-  $("settings-tpl-del")?.addEventListener("click", () => {
+  findByIds(
+    "template-delete",
+    "settings-template-delete",
+    "settings-tpl-del"
+  )?.addEventListener("click", () => {
     if (selectedTemplateIdx < 0 || selectedTemplateIdx >= settings.templates.length) {
       alert("Select a template to delete.");
       return;
@@ -294,11 +300,10 @@ export function initSettingsPage(): SettingsPageController {
     );
   });
 
-  $("form-settings-template")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const pattern = tplPattern.value.trim();
-    const name = tplName.value.trim() || pattern;
-    const structure = tplStructure.value.trim() || null;
+  findByIds("template-ok", "tpl-ok")?.addEventListener("click", () => {
+    const pattern = tplPattern?.value.trim() ?? "";
+    const name = tplName?.value.trim() || pattern;
+    const structure = tplStructure?.value.trim() || null;
     if (!pattern) {
       alert("Rename pattern is required.");
       return;
@@ -319,88 +324,6 @@ export function initSettingsPage(): SettingsPageController {
       },
       () => {
         tplDialog.close();
-      }
-    );
-  });
-
-  const openProfileDialog = (idx: number | null) => {
-    editingProfileIdx = idx;
-    const existing = idx !== null ? settings.scan_profiles[idx] : undefined;
-    profTitle.textContent = existing ? "Edit Profile" : "Add Profile";
-    profName.value = existing?.name ?? "";
-    profDpi.value = String(existing?.scan_dpi ?? DEFAULT_SCAN_DPI);
-    profColor.value = existing?.color_mode ?? "color";
-    profSize.value = existing?.page_size ?? "A4";
-    profFormat.value = existing?.file_format ?? "pdf";
-    profBrightness.value = String(existing?.brightness ?? 0);
-    profContrast.value = String(existing?.contrast ?? 0);
-    profDuplex.checked = existing?.duplex ?? false;
-    profDialog.showModal();
-  };
-
-  $("settings-prof-add")?.addEventListener("click", () => openProfileDialog(null));
-  $("settings-prof-edit")?.addEventListener("click", () => {
-    if (selectedProfileIdx < 0 || selectedProfileIdx >= settings.scan_profiles.length) {
-      alert("Select a profile to edit.");
-      return;
-    }
-    openProfileDialog(selectedProfileIdx);
-  });
-  $("settings-prof-del")?.addEventListener("click", () => {
-    if (selectedProfileIdx < 0 || selectedProfileIdx >= settings.scan_profiles.length) {
-      alert("Select a profile to delete.");
-      return;
-    }
-    if (!confirm("Delete selected profile?")) return;
-    const removeIdx = selectedProfileIdx;
-    void commitAndRefresh(
-      () => {
-        settings.scan_profiles.splice(removeIdx, 1);
-      },
-      () => {
-        selectedProfileIdx = -1;
-      }
-    );
-  });
-
-  $("form-settings-profile")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = profName.value.trim();
-    if (!name) {
-      alert("Profile name is required.");
-      return;
-    }
-
-    const duplicate = settings.scan_profiles.some(
-      (p, i) => p.name === name && i !== editingProfileIdx
-    );
-    if (duplicate) {
-      alert("A profile with this name already exists.");
-      return;
-    }
-
-    const profile: ScanProfile = {
-      name,
-      scan_dpi: Math.min(1200, Math.max(50, Number(profDpi.value) || DEFAULT_SCAN_DPI)),
-      color_mode: profColor.value as ScanColorMode,
-      page_size: profSize.value as ScanPageSize,
-      file_format: profFormat.value as ScanFileFormat,
-      brightness: Math.min(100, Math.max(-100, Number(profBrightness.value) || 0)),
-      contrast: Math.min(100, Math.max(-100, Number(profContrast.value) || 0)),
-      duplex: profDuplex.checked,
-    };
-
-    void commitAndRefresh(
-      () => {
-        if (editingProfileIdx === null) {
-          settings.scan_profiles.push(profile);
-          selectedProfileIdx = settings.scan_profiles.length - 1;
-        } else {
-          settings.scan_profiles[editingProfileIdx] = profile;
-        }
-      },
-      () => {
-        profDialog.close();
       }
     );
   });
