@@ -2,9 +2,9 @@
 
 <table>
   <tr>
-    <td><img src="src/documentation/p1v1016.png" alt="screenshot 1" width="250" /></td>
-    <td><img src="src/documentation/p2v1016.png" alt="screenshot 2" width="250" /></td>
-    <td><img src="src/documentation/p3v1016.png" alt="screenshot 3" width="250" /></td>
+    <td><img src="documentation/p1v1016.png" alt="screenshot 1" width="250" /></td>
+    <td><img src="documentation/p2v1016.png" alt="screenshot 2" width="250" /></td>
+    <td><img src="documentation/p3v1016.png" alt="screenshot 3" width="250" /></td>
   </tr>
 </table>
 

@@ -1,30 +1,20 @@
-.venv/
-.vscode/
-__pycache__/
-*.pyc
-*.json
-*.pyd
-.pytest_cache/
-.mypy_cache/
-.idea/
-*.iml
+# Dependencies & build artifacts
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local binaries & runtime data
+Tesseract-OCR/
+tests/
+src-tauri/ocr_storage/
+src-tauri/*.dll
+
+# Logs & OS files
+*.log
+npm-debug.log*
 .DS_Store
 Thumbs.db
-dist/
-build/
-*.egg-info/
-*.egg
-*.log
-Tesseract-OCR/
-temp/
-tmp/
-*.tmp
-*.bak
-*.swp
-htmlcov/
-.coverage
-.tox/
-tests/
-data/
-dlls/
-ocr_storage/
+
+# Editor
+.vscode/
